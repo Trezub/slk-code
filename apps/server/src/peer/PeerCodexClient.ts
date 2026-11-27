@@ -219,7 +219,9 @@ export const open = Effect.fn("PeerCodexClient.open")(function* (input: {
               ),
             ),
           ),
-          HttpClientRequest.setBody(HttpBody.uint8Array(Buffer.from(frame.body, "base64"))),
+          HttpClientRequest.setBody(
+            HttpBody.uint8Array(Buffer.from(frame.body, "base64"), frame.headers["content-type"]),
+          ),
         );
         const response = yield* http.execute(request);
         const body = yield* response.arrayBuffer;

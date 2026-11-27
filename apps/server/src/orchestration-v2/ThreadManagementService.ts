@@ -75,6 +75,7 @@ import { cancelledBeforeStart } from "./RestartBackgroundNote.ts";
 import { contextBoundaryOrdinal } from "./contextBoundary.ts";
 import * as LegacyV1ThreadImporter from "./legacy/LegacyV1ThreadImporter.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import { ThreadWorktreeRestore } from "../workspace/restoreMissingWorktree.ts";
 import { checkOutput, outputRequestProblem } from "./runOutput.ts";
 import { routineSpan } from "@t3tools/shared/observability";
@@ -649,8 +650,31 @@ const make = Effect.gen(function* () {
   const agentScope = yield* AgentScope;
   const legacyImporter = yield* LegacyV1ThreadImporter.LegacyV1ThreadImporter;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
+  const providerRegistry = yield* Effect.serviceOption(
+    ProviderInstanceRegistry.ProviderInstanceRegistry,
+  );
   const receipts = yield* CommandReceiptStore.CommandReceiptStoreV2;
   const worktreeRestore = yield* ThreadWorktreeRestore;
+
+  const isEnabled = Effect.fn(function* (input: {
+    projectId: ProjectId | null;
+    instanceId: ProviderInstanceId;
+  }) {
+    const current = yield* serverSettings.getSettings.pipe(Effect.orDie);
+    const override =
+      input.projectId === null
+        ? undefined
+        : current.projectSettingsOverrides[input.projectId]?.providerInstances?.[input.instanceId]
+            ?.enabled;
+    if (override !== undefined || Object.hasOwn(current.providerInstances, input.instanceId))
+      return resolveProjectProviderInstanceEnabled(current, input.projectId, input.instanceId);
+    // Linked accounts are hydrated into the registry without persisting credentials or local settings.
+    if (Option.isSome(providerRegistry)) {
+      const instance = yield* providerRegistry.value.getInstance(input.instanceId);
+      if (instance) return instance.enabled;
+    }
+    return resolveProjectProviderInstanceEnabled(current, input.projectId, input.instanceId);
+  });
 
   const assertProviderInstanceEnabled: ThreadManagementServiceShape["assertProviderInstanceEnabled"] =
     (input) =>
@@ -659,10 +683,9 @@ const make = Effect.gen(function* () {
         Effect.flatMap((receipt) =>
           Option.isSome(receipt)
             ? Effect.void
-            : serverSettings.getSettings.pipe(
-                Effect.orDie,
-                Effect.flatMap((current) =>
-                  resolveProjectProviderInstanceEnabled(current, input.projectId, input.instanceId)
+            : isEnabled(input).pipe(
+                Effect.flatMap((enabled) =>
+                  enabled
                     ? Effect.void
                     : new ThreadManagementProviderInstanceDisabledError({
                         projectId: input.projectId,
@@ -674,13 +697,7 @@ const make = Effect.gen(function* () {
       );
 
   const isProviderInstanceEnabledForProject: ThreadManagementServiceShape["isProviderInstanceEnabledForProject"] =
-    (input) =>
-      serverSettings.getSettings.pipe(
-        Effect.orDie,
-        Effect.map((current) =>
-          resolveProjectProviderInstanceEnabled(current, input.projectId, input.instanceId),
-        ),
-      );
+    (input) => isEnabled(input);
 
   const hasReceipt: ThreadManagementServiceShape["hasReceipt"] = (commandId) =>
     receipts.getByCommandId(commandId).pipe(

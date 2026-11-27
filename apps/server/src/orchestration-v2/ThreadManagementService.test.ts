@@ -31,6 +31,8 @@ import { AgentScope } from "@t3tools/shared/AgentScope";
 
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
+import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as Orchestrator from "./Orchestrator.ts";
@@ -129,6 +131,56 @@ const layerDispatchChokepointTest =
       Layer.provide(settingsLayer),
       Layer.provideMerge(layerReceiptsTest),
     );
+
+it.effect(
+  "accepts discovered accounts without settings and preserves explicit project disabling",
+  () => {
+    const projectId = ProjectId.make("project:linked-account");
+    const instanceId = ProviderInstanceId.make("linked_codex_test");
+    const settingsLayer = ServerSettings.layerTest();
+    return Effect.gen(function* () {
+      const threads = yield* ThreadManagementService.ThreadManagementService;
+      const settings = yield* ServerSettings.ServerSettingsService;
+      expect(yield* threads.isProviderInstanceEnabledForProject({ projectId, instanceId })).toBe(
+        true,
+      );
+      yield* threads.assertProviderInstanceEnabled({
+        projectId,
+        instanceId,
+        commandId: CommandId.make("linked-account:first"),
+      });
+      yield* settings.updateSettings({
+        projectSettingsOverrides: {
+          [projectId]: { providerInstances: { [instanceId]: { enabled: false } } },
+        },
+      });
+      expect(yield* threads.isProviderInstanceEnabledForProject({ projectId, instanceId })).toBe(
+        false,
+      );
+      const error = yield* Effect.flip(
+        threads.assertProviderInstanceEnabled({
+          projectId,
+          instanceId,
+          commandId: CommandId.make("linked-account:disabled"),
+        }),
+      );
+      expect(error).toBeInstanceOf(
+        ThreadManagementService.ThreadManagementProviderInstanceDisabledError,
+      );
+    }).pipe(
+      Effect.provide(
+        layerDispatchChokepointTest(settingsLayer)([]).pipe(
+          Layer.provideMerge(settingsLayer),
+          Layer.provideMerge(
+            Layer.mock(ProviderInstanceRegistry.ProviderInstanceRegistry)({
+              getInstance: () => Effect.succeed({ instanceId, enabled: true } as ProviderInstance),
+            }),
+          ),
+        ),
+      ),
+    );
+  },
+);
 
 it.effect(
   "the dispatch chokepoint refuses a continuation message.dispatch on a project-disabled instance before reaching the orchestrator",
