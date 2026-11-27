@@ -7,6 +7,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
+import * as Context from "effect/Context";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -64,6 +65,8 @@ import * as CodexManagedTokenBroker from "../CodexManagedTokenBroker.ts";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as PeerCodexClient from "../../peer/PeerCodexClient.ts";
+import * as PeerLinks from "../../peer/PeerLinks.ts";
 const decodeCodexSettings = Schema.decodeSync(CodexSettings);
 
 const DRIVER_KIND = ProviderDriverKind.make("codex");
@@ -168,7 +171,23 @@ export const CodexDriver: ProviderDriver<
     enabled,
     config,
   }) {
-    if (config.setupMode === "managed")
+    const remoteEnvironmentId = config.remoteEnvironmentId?.trim();
+    const providerEnvironment = remoteEnvironmentId
+      ? [
+          ...environment,
+          { name: PeerCodexClient.REMOTE_ENV, value: remoteEnvironmentId, sensitive: false },
+          {
+            name: PeerCodexClient.REMOTE_INSTANCE,
+            value: config.remoteInstanceId?.trim() || "codex",
+            sensitive: false,
+          },
+        ]
+      : environment;
+    const links = yield* Effect.serviceOption(PeerLinks.PeerLinks);
+    const peerContext = Option.isSome(links)
+      ? Context.make(PeerLinks.PeerLinks, links.value)
+      : Context.empty();
+    if (config.setupMode === "managed" && !remoteEnvironmentId)
       return yield* makeManagedCodexProvider({
         instanceId,
         displayName,
@@ -188,7 +207,7 @@ export const CodexDriver: ProviderDriver<
     const modelCatalog = yield* ModelCatalog.ModelCatalog;
     const currentCatalog = modelCatalog.current(DRIVER_KIND);
     const processEnv = yield* mergeProviderInstanceEnvironment(
-      environment,
+      providerEnvironment,
       yield* HostProcess.Environment,
     );
     const environmentHome = processEnv.CODEX_HOME;
@@ -247,7 +266,7 @@ export const CodexDriver: ProviderDriver<
         instanceId,
         displayName,
         accentColor,
-        environment,
+        environment: providerEnvironment,
         enabled,
         config: homeConfig,
       },
@@ -284,6 +303,7 @@ export const CodexDriver: ProviderDriver<
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, pathService),
+      Effect.provide(peerContext),
     );
     const snapshotSettings = yield* makeProviderSnapshotSettingsSource(effectiveConfig);
     const snapshot = yield* makeManagedServerProvider<ProviderSnapshotSettings<CodexSettings>>({
@@ -329,7 +349,7 @@ export const CodexDriver: ProviderDriver<
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
     );
     const snapshotForCwd = (cwd: string) =>
-      !effectiveConfig.enabled
+      !effectiveConfig.enabled || remoteEnvironmentId
         ? snapshot.getSnapshot
         : Effect.all([
             snapshot.getSnapshot,

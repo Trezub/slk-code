@@ -727,6 +727,22 @@ export function makeProviderSettingsSchema<const Fields extends Schema.Struct.Fi
 
 export const CodexSettings = makeProviderSettingsSchema(
   {
+    remoteEnvironmentId: Schema.optionalKey(TrimmedString).pipe(
+      Schema.annotateKey({
+        title: "Provider environment ID",
+        providerSettingsForm: { hidden: true },
+        description:
+          "Use Codex on this linked machine. The workspace stays on the current machine. Requires a full-access link.",
+      }),
+    ),
+    remoteInstanceId: Schema.optionalKey(TrimmedString).pipe(
+      Schema.annotateKey({
+        title: "Remote provider instance ID",
+        providerSettingsForm: { hidden: true },
+        description:
+          "Codex instance on the linked machine (usually codex). No login is copied here.",
+      }),
+    ),
     setupMode: Schema.optionalKey(Schema.Literals(["managed", "existing"])).pipe(
       Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
     ),
@@ -777,7 +793,14 @@ export const CodexSettings = makeProviderSettingsSchema(
     ),
   },
   {
-    order: ["binaryPath", "homePath", "shadowHomePath", "launchArgs"],
+    order: [
+      "remoteEnvironmentId",
+      "remoteInstanceId",
+      "binaryPath",
+      "homePath",
+      "shadowHomePath",
+      "launchArgs",
+    ],
   },
 );
 export type CodexSettings = typeof CodexSettings.Type;

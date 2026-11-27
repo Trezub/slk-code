@@ -1,0 +1,208 @@
+name: SLK Nightly Windows
+
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: slk-nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.repository == 'Trezub/slk-code'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      tag: ${{ steps.sync.outputs.tag }}
+      upstream_commit: ${{ steps.sync.outputs.upstream_commit }}
+      release_tag: ${{ steps.release.outputs.release_tag }}
+      publish: ${{ steps.release.outputs.publish }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: slk
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Sync the published upstream nightly
+        id: sync
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/sync-slk-nightly.mjs
+
+      - name: Check whether to publish
+        id: release
+        shell: bash
+        env:
+          TAG: ${{ steps.sync.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Offset the build number so the release tag cannot reuse an inherited upstream tag.
+          release_tag="${TAG%.*}.$((1000000000 + ${TAG##*.}))"
+          echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
+          releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name')
+          if ! grep -Fxq "$release_tag" <<< "$releases"; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        if: steps.release.outputs.publish == 'true'
+        with:
+          node-version-file: package.json
+          run-install: false
+          cache: false
+
+      - name: Check the integrated source
+        if: steps.release.outputs.publish == 'true'
+        shell: bash
+        env:
+          UPSTREAM_COMMIT: ${{ steps.sync.outputs.upstream_commit }}
+        run: |
+          set -euo pipefail
+          vp install --frozen-lockfile
+          vp run check:changed "$UPSTREAM_COMMIT"
+
+      - name: Package the checked Git commit
+        if: steps.release.outputs.publish == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p slk-source
+          git rev-parse HEAD > slk-source/commit
+          if [[ "$(git rev-parse HEAD)" != "$(git rev-parse refs/remotes/origin/slk)" ]]; then
+            git bundle create slk-source/source.bundle refs/heads/slk ^refs/remotes/origin/slk
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.release.outputs.publish == 'true'
+        with:
+          name: slk-nightly-source
+          path: slk-source
+          if-no-files-found: error
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: slk
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: slk-nightly-source
+          path: slk-source
+      - name: Check out the checked source
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(cat slk-source/commit)
+          if [[ -s slk-source/source.bundle ]]; then
+            git fetch slk-source/source.bundle refs/heads/slk
+            test "$(git rev-parse FETCH_HEAD)" = "$commit"
+          fi
+          git checkout --detach "$commit"
+
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        with:
+          node-version-file: package.json
+          run-install: false
+          cache: false
+
+      - name: Build the Windows installer
+        shell: pwsh
+        env:
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+          T3CODE_TELEMETRY_CHANNEL: dev
+        run: |
+          rustup target add x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          vp install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node scripts/build-desktop-artifact.ts --platform win --target nsis --arch x64 --build-version ($env:TAG.Substring(1)) --output-dir slk-nightly
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Collect installer and update feed
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          installer="SLK-Code-${TAG#v}-x64.exe"
+          test -s "slk-nightly/$installer"
+          test -s "slk-nightly/$installer.blockmap"
+          test -s slk-nightly/nightly.yml
+          grep -F "$installer" slk-nightly/nightly.yml
+          grep -Fx "version: ${TAG#v}" slk-nightly/nightly.yml
+          sha512=$(openssl dgst -sha512 -binary "slk-nightly/$installer" | openssl base64 -A)
+          grep -Fx "sha512: $sha512" slk-nightly/nightly.yml
+          mkdir -p slk-upload
+          cp "slk-nightly/$installer" "slk-nightly/$installer.blockmap" slk-nightly/nightly.yml slk-upload/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: slk-nightly
+          path: slk-upload
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: slk
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: slk-nightly
+          path: slk-upload
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: slk-nightly-source
+          path: slk-source
+      - name: Publish the checked commit and Windows assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+          UPSTREAM_TAG: ${{ needs.prepare.outputs.tag }}
+          UPSTREAM_COMMIT: ${{ needs.prepare.outputs.upstream_commit }}
+        run: |
+          set -euo pipefail
+          commit=$(cat slk-source/commit)
+          if [[ -s slk-source/source.bundle ]]; then
+            git fetch slk-source/source.bundle refs/heads/slk
+            test "$(git rev-parse FETCH_HEAD)" = "$commit"
+          fi
+          git merge-base --is-ancestor HEAD "$commit"
+          if git show-ref --quiet --verify "refs/tags/$TAG"; then
+            test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$commit"
+          else
+            git tag "$TAG" "$commit"
+          fi
+          git push --atomic origin "$commit:refs/heads/slk" "refs/tags/$TAG"
+          if gh release view "$TAG" --json isDraft --jq .isDraft | grep -Fxq true; then
+            gh release upload "$TAG" --clobber slk-upload/*.exe slk-upload/*.exe.blockmap slk-upload/nightly.yml
+            gh release edit "$TAG" --draft=false
+          else
+            gh release create "$TAG" --verify-tag --prerelease \
+              --title "SLK Code Nightly ${TAG#v}" \
+              --notes "Windows x64 unsigned build. Integrates upstream $UPSTREAM_TAG at $UPSTREAM_COMMIT." \
+              slk-upload/*.exe slk-upload/*.exe.blockmap slk-upload/nightly.yml
+          fi

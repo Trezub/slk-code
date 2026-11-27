@@ -1,4 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { SidebarEnvironmentFilter } from "./sidebar/SidebarEnvironmentFilter";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { m } from "../i18n/messages";
 import { attachSidebarTree } from "../lib/sidebarTree";
@@ -1046,6 +1047,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const [threadSearchQuery, setThreadSearchQuery] = useState("");
   const [searchHighlightKey, setSearchHighlightKey] = useState<string | null>(null);
   const connectedEnvironmentIds = useConnectedEnvironmentIds();
+  const sidebarEnvironmentId = useUiStateStore((store) => store.sidebarEnvironmentId);
+  const environmentIds = useEnvironmentIdentities();
+  const environmentFilter = environmentIds.some(
+    (environment) => environment.environmentId === sidebarEnvironmentId,
+  )
+    ? sidebarEnvironmentId
+    : null;
+  const scopedEnvironmentIds =
+    environmentFilter === null
+      ? connectedEnvironmentIds
+      : connectedEnvironmentIds.filter((id) => id === environmentFilter);
   const queuePendingFileDrop = useSidebarPendingFileDropStore((s) => s.queuePendingFileDrop);
   const clearPendingFileDrop = useSidebarPendingFileDropStore((s) => s.clearPendingFileDrop);
   const [renamingThreadRef, setRenamingThreadRef] = useState<ScopedThreadRef | null>(null);
@@ -1127,7 +1139,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ),
           ),
         );
-  const threads = useQuietThreadShells();
+  const allThreads = useQuietThreadShells();
+  const threads =
+    environmentFilter === null
+      ? allThreads
+      : allThreads.filter((thread) => thread.environmentId === environmentFilter);
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
     promotingDraftThreadKeys.length === 0
@@ -1205,9 +1221,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
-  const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
+  const projectScope = revealWidensScope ? null : chosenScopeProjectKeys;
+  const scopedProjectKeys =
+    environmentFilter === null
+      ? projectScope
+      : new Set(
+          projects
+            .filter((project) => project.environmentId === environmentFilter)
+            .map((project) => `${project.environmentId}:${project.id}`)
+            .filter((key) => projectScope === null || projectScope.has(key)),
+        );
   const threadSearch = useThreadSearch(
-    connectedEnvironmentIds,
+    scopedEnvironmentIds,
     threadSearchQuery,
     scopedProjectGroups.length === 0
       ? {}
@@ -1372,7 +1397,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectScopeKey,
     scopedProjectKeys,
     serverConfigs,
-    connectedEnvironmentIds,
+    connectedEnvironmentIds: scopedEnvironmentIds,
     optimisticDrop,
     threads: listedThreads,
     delegatedUnderParent,
@@ -1381,8 +1406,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     folderGroups: boringSidebarEnabled
       ? scopedProjectGroups.length === 0
         ? // An archived project keeps a folder for its active threads, below the rest.
-          [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
-        : scopedProjectGroups
+          [...scopeGroups, ...projectGroups.filter((project) => project.archived)].filter(
+            (group) =>
+              environmentFilter === null ||
+              group.memberProjectRefs.some((ref) => ref.environmentId === environmentFilter),
+          )
+        : scopedProjectGroups.filter(
+            (group) =>
+              environmentFilter === null ||
+              group.memberProjectRefs.some((ref) => ref.environmentId === environmentFilter),
+          )
       : null,
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
@@ -3093,6 +3126,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         fixedHeader={
           <SidebarGroup className="z-[1]">
             <SidebarThreadHeader
+              environmentScope={
+                <SidebarEnvironmentFilter
+                  onChange={() => {
+                    clearSelection();
+                    scrollSidebarToTop(sidebarContentRef.current);
+                  }}
+                />
+              }
               hasProjects={projectGroups.length > 0}
               projectScope={
                 <Combobox

@@ -58,6 +58,9 @@ import {
   type CodexResetCreditsSummary,
 } from "./codexUsageLimits.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as PeerCodexClient from "../peer/PeerCodexClient.ts";
+import * as PeerLinks from "../peer/PeerLinks.ts";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import packageJson from "../../package.json" with { type: "json" };
 const isCodexAppServerSpawnError = Schema.is(CodexErrors.CodexAppServerSpawnError);
 
@@ -140,7 +143,7 @@ const CODEX_APP_SERVER_PROBE_FORCE_KILL_AFTER = "2 seconds" as const;
 const CODEX_CATALOG_REFRESH_TIMEOUT_MS = 3_000;
 const CODEX_CONFIG_PROBE_TIMEOUT_MS = 3_000;
 const CODEX_CATALOG_REFRESH_POLL = "100 millis" as const;
-const CODEX_CLIENT_NAME = "T3 Code";
+const CODEX_CLIENT_NAME = "SLK Code";
 // Handshake plus account/models/skills requests can exceed the shared 10s probe budget.
 const CODEX_AUTH_PROBE_TIMEOUT_MS = 20_000;
 const CODEX_DISCOVERY_MARGIN_MS = 250;
@@ -647,6 +650,21 @@ export const withCodexAppServerClient = Effect.fn("withCodexAppServerClient")(fu
 }) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const environment = yield* codexProcessEnvironment(input);
+  if (input.environment?.[PeerCodexClient.REMOTE_ENV]) {
+    const links = yield* Effect.serviceOption(PeerLinks.PeerLinks);
+    if (Option.isNone(links))
+      return yield* new CodexErrors.CodexAppServerTransportError({
+        operation: "read-input-stream",
+        cause: "Linked environments are unavailable in this runtime.",
+      });
+    const client = yield* PeerCodexClient.open({ environment, binaryPath: input.binaryPath }).pipe(
+      Effect.provideService(PeerLinks.PeerLinks, links.value),
+      Effect.provide(FetchHttpClient.layer),
+    );
+    const initialize = yield* client.request("initialize", buildCodexInitializeParams());
+    yield* client.notify("initialized", undefined);
+    return { client, initialize, pid: undefined };
+  }
   const spawnCommand = yield* resolveSpawnCommand(
     input.binaryPath,
     codexAppServerArgs(input.launchArgs),
@@ -771,7 +789,8 @@ const probeCodexAppServerProvider = Effect.fn("probeCodexAppServerProvider")(fun
   const [skillsResponse, models, { config, nativeUsage, rateLimits }] = yield* Effect.all(
     [
       withCodexDiscoveryDeadline(client.request("skills/list", { cwds: [input.cwd] }), deadlineMs),
-      accountResponse.account?.type === "chatgpt"
+      accountResponse.account?.type === "chatgpt" &&
+      !input.environment?.[PeerCodexClient.REMOTE_ENV]
         ? requestCodexChatGptModels({
             client,
             codexHome: initialize.codexHome,
@@ -946,7 +965,7 @@ const makePendingCodexProvider = Effect.fn("CodexProvider.makePendingCodexProvid
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: "Codex is disabled in T3 Code settings.",
+        message: "Codex is disabled in SLK Code settings.",
       },
     });
   }
@@ -1047,7 +1066,7 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: "Codex is disabled in T3 Code settings.",
+        message: "Codex is disabled in SLK Code settings.",
       },
     });
   }

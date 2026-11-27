@@ -25,7 +25,12 @@ import { useNowMinute } from "../hooks/useNowMinute";
 import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { useProjects, useServerConfigs, useQuietThreadShells } from "../state/entities";
-import { useConnectedEnvironmentIds, usePrimaryEnvironmentId } from "../state/environments";
+import {
+  useConnectedEnvironmentIds,
+  usePrimaryEnvironmentId,
+  useEnvironmentIdentities,
+} from "../state/environments";
+import { useUiStateStore } from "../uiStateStore";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -131,6 +136,54 @@ describe("sidebar header new thread", () => {
       expect(openCommandPalette).not.toHaveBeenCalled();
       expect(startThread).toHaveBeenCalledExactlyOnceWith(currentProjectRef);
     }
+  });
+});
+
+describe("sidebar machine filter", () => {
+  it("filters the same project across machines and restores all machines", async () => {
+    const initial = useUiStateStore.getState();
+    using stack = new DisposableStack();
+    stack.defer(() => useUiStateStore.setState(initial, true));
+    const local = EnvironmentId.make("local");
+    const remote = EnvironmentId.make("remote");
+    vi.mocked(useEnvironmentIdentities).mockReturnValue([
+      { environmentId: local, label: "Laptop" },
+      { environmentId: remote, label: "Desktop" },
+    ]);
+    vi.mocked(useConnectedEnvironmentIds).mockReturnValue([local, remote]);
+    const first = project("work");
+    const second = { ...first, environmentId: remote };
+    vi.mocked(useProjects).mockReturnValue([first, second]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      makeThreadFixture({
+        environmentId: local,
+        projectId: first.id,
+        id: ThreadId.make("laptop-work"),
+        title: "Laptop work",
+      }),
+      makeThreadFixture({
+        environmentId: remote,
+        projectId: second.id,
+        id: ThreadId.make("desktop-work"),
+        title: "Desktop work",
+      }),
+    ]);
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    await expect.element(screen.getByText("Laptop work", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Desktop work", { exact: true })).toBeVisible();
+    await userEvent.click(screen.getByRole("combobox", { name: "Machines: All machines" }));
+    await userEvent.click(screen.getByRole("option", { name: "Desktop", exact: true }));
+    await expect.element(screen.getByText("Laptop work", { exact: true })).not.toBeInTheDocument();
+    await expect.element(screen.getByText("Desktop work", { exact: true })).toBeVisible();
+    expect(useUiStateStore.getState().sidebarEnvironmentId).toBe(remote);
+    await userEvent.click(screen.getByRole("combobox", { name: "Machines: Desktop" }));
+    await userEvent.click(screen.getByRole("option", { name: "All machines", exact: true }));
+    await expect.element(screen.getByText("Laptop work", { exact: true })).toBeVisible();
+    expect(useUiStateStore.getState().sidebarEnvironmentId).toBeNull();
   });
 });
 
