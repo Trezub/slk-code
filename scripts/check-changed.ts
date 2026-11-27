@@ -74,6 +74,7 @@ export const runSteps = Effect.fn("checkChanged.runSteps")(function* <R>(
     steps,
     (step) => {
       const timed = Effect.gen(function* () {
+        yield* Console.log(`\n> vp ${step.name}  running`);
         const started = yield* Clock.currentTimeMillis;
         const result = yield* Effect.timeoutOption(step.run, `${options.timeoutSeconds} seconds`);
         const seconds = ((yield* Clock.currentTimeMillis) - started) / 1000;
@@ -451,11 +452,18 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
             forceKillAfter: "5 seconds",
           }),
         );
-        const [output, exitCode] = yield* Effect.all(
-          [Stream.mkString(Stream.decodeText(handle.all)), handle.exitCode],
+        const streamOutput = args[0] === "test";
+        const output = Stream.decodeText(handle.all);
+        const [capturedOutput, exitCode] = yield* Effect.all(
+          [
+            streamOutput
+              ? Stream.runForEach(output, (chunk) => Console.log(chunk)).pipe(Effect.as(""))
+              : Stream.mkString(output),
+            handle.exitCode,
+          ],
           { concurrency: 2 },
         );
-        return { ok: exitCode === 0, output };
+        return { ok: exitCode === 0, output: capturedOutput };
       }),
     ).pipe(Effect.catch((error) => Effect.succeed({ ok: false, output: error.message })));
 

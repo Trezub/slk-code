@@ -505,9 +505,10 @@ it("lints an Astro component and runs knip when only it changed", () => {
   expect(commands).toContainEqual(["exec", "knip", "--exports"]);
 });
 
-it.each(["install", "lint"])("reports a failing %s step with its output", (step) => {
+it.each(["install", "lint", "test"])("reports a failing %s step with its output", (step) => {
   using project = launcherFixture();
   project.write(project.source, "export const value = 2;\n");
+  if (step === "test") project.write(project.source.replace(/\.ts$/, ".test.ts"), "");
   project.write(
     "packages/example/package.json",
     JSON.stringify({ name: "example", version: "1.0.1" }),
@@ -523,7 +524,7 @@ it.each(["install", "lint"])("reports a failing %s step with its output", (step)
   expect(install?.cwd).not.toBe(project.root);
   expect(result.stdout + result.stderr).toContain(`fixture stdout: ${step}`);
   expect(result.stdout + result.stderr).toContain(`fixture stderr: ${step}`);
-  expect(result.stdout).toContain(step === "install" ? "FAIL  unused patches" : "FAIL  lint");
+  expect(result.stdout).toContain(step === "install" ? "FAIL  unused patches" : `FAIL  ${step}`);
   if (step === "lint") expect(result.stdout).toContain("pass  unused patches");
   expect(
     NodeFS.existsSync(NodePath.join(project.root, "node_modules/.cache/check-changed.json")),
