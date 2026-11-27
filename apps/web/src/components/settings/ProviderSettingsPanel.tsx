@@ -743,6 +743,7 @@ export function EnvironmentProviderSettings({
     readonly driver: ProviderDriverKind;
     readonly isDefault: boolean;
     readonly isDirty?: boolean;
+    readonly discovered?: boolean;
   }
 
   const instancesByDriver = new Map<
@@ -809,6 +810,25 @@ export function EnvironmentProviderSettings({
         isDefault: defaultSlotIdsBySource.has(String(id)),
       });
     }
+  }
+
+  for (const provider of serverProviders) {
+    if (
+      !provider.instanceId.startsWith("linked_codex_") ||
+      rows.some((row) => row.instanceId === provider.instanceId)
+    )
+      continue;
+    rows.push({
+      instanceId: provider.instanceId,
+      driver: provider.driver,
+      explicitInstance: {
+        driver: provider.driver,
+        displayName: provider.displayName,
+        enabled: true,
+      },
+      isDefault: false,
+      discovered: true,
+    });
   }
 
   const targetInstanceMissing =
@@ -982,6 +1002,17 @@ export function EnvironmentProviderSettings({
 
   const representativeProjectId = projectIds[0];
   const renderProviderInstance = (row: InstanceRow, mode: "list" | "editor") => {
+    if (row.discovered && mode === "editor") {
+      return (
+        <SettingsSection title={row.explicitInstance?.displayName ?? "Codex"}>
+          <p className="px-4 text-sm text-muted-foreground">
+            {gt(
+              "This account is discovered from a linked environment. Select it in a thread to use it. Manage its login and setup on the provider machine.",
+            )}
+          </p>
+        </SettingsSection>
+      );
+    }
     const showProjectOverride =
       representativeProjectId !== undefined && supportsProjectProviderOverrides;
     return (
@@ -996,7 +1027,7 @@ export function EnvironmentProviderSettings({
         isDirty={row.isDirty === true}
         mode={mode}
         selected={mode === "list" && selectedRow?.instanceId === row.instanceId}
-        readOnly={readOnly}
+        readOnly={readOnly || row.discovered === true}
         canWriteSettings={canWriteSettings}
         liveProvider={serverProviders.find((candidate) => candidate.instanceId === row.instanceId)}
         isUpdateDispatching={updatingProviderInstanceIds.has(row.instanceId)}

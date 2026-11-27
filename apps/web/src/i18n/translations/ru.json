@@ -13030,5 +13030,6 @@
   "686eb7025857ae55": "В новом терминале первым запускается другой slk из {path}. Удалите его, чтобы использовать slk от SLK Code.",
   "9f096b0159ca9203": "Запускайте CLI SLK Code как `slk` из любого терминала.",
   "12eba695a72d328f": "Установлено в {path}, но этот путь ещё не в PATH. Добавьте его папку в PATH, чтобы запускать `slk`.",
-  "d7131db6c2c22848": "Команда slk"
+  "d7131db6c2c22848": "Команда slk",
+  "65052ebecb39ac4a": "This account is discovered from a linked environment. Select it in a thread to use it. Manage its login and setup on the provider machine."
 }

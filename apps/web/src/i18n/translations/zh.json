@@ -13045,5 +13045,6 @@
   "686eb7025857ae55": "在新终端中，位于 {path} 的另一个 slk 会优先运行。请将其移除以使用 SLK Code 的版本。",
   "9f096b0159ca9203": "在任意终端通过 `slk` 运行 SLK Code 的 CLI。",
   "12eba695a72d328f": "已安装在 {path}，但它尚未在你的 PATH 中。请将其所在文件夹添加到 PATH 以运行 `slk`。",
-  "d7131db6c2c22848": "slk 命令"
+  "d7131db6c2c22848": "slk 命令",
+  "65052ebecb39ac4a": "This account is discovered from a linked environment. Select it in a thread to use it. Manage its login and setup on the provider machine."
 }

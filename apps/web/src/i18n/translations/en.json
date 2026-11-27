@@ -13039,5 +13039,6 @@
   "686eb7025857ae55": "Another slk at {path} runs first in a new terminal. Remove it to use SLK Code's.",
   "9f096b0159ca9203": "Run SLK Code's CLI as `slk` from any terminal.",
   "12eba695a72d328f": "Installed at {path}, which is not on your PATH yet. Add its folder to your PATH to run `slk`.",
-  "d7131db6c2c22848": "slk command"
+  "d7131db6c2c22848": "slk command",
+  "65052ebecb39ac4a": "This account is discovered from a linked environment. Select it in a thread to use it. Manage its login and setup on the provider machine."
 }

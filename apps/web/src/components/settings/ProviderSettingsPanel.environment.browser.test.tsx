@@ -250,6 +250,29 @@ async function setup() {
 }
 
 describe("EnvironmentProviderSettings routing", () => {
+  it("lists discovered linked accounts without local settings or local setup controls", async () => {
+    await setup();
+    await setProviders([
+      {
+        ...provider(),
+        instanceId: ProviderInstanceId.make("linked_codex_remote"),
+        displayName: "Work · ZiKauam-PC",
+      },
+    ]);
+    await using _screen = await render(panel());
+    await userEvent.click(page.getByRole("button", { name: "Select Work · ZiKauam-PC" }));
+    await expect
+      .element(
+        page.getByText(
+          "This account is discovered from a linked environment. Select it in a thread to use it. Manage its login and setup on the provider machine.",
+        ),
+      )
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Sign in with ChatGPT" }))
+      .not.toBeInTheDocument();
+    expect(state.mutateProviderInstance).not.toHaveBeenCalled();
+  });
   it("does not substitute another account when the requested instance was removed", async () => {
     await setup();
     await setProviders([provider()]);

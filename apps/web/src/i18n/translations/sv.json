@@ -13038,5 +13038,6 @@
   "686eb7025857ae55": "En annan slk i {path} körs först i en ny terminal. Ta bort den för att använda SLK Codes.",
   "9f096b0159ca9203": "Kör SLK Codes CLI som `slk` från valfri terminal.",
   "12eba695a72d328f": "Installerad i {path}, som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `slk`.",
-  "d7131db6c2c22848": "Kommandot slk"
+  "d7131db6c2c22848": "Kommandot slk",
+  "65052ebecb39ac4a": "This account is discovered from a linked environment. Select it in a thread to use it. Manage its login and setup on the provider machine."
 }

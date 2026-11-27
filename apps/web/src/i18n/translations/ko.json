@@ -12964,5 +12964,6 @@
   "686eb7025857ae55": "새 터미널에서는 {path}의 다른 t3가 먼저 실행됩니다. SLK Code의 t3를 사용하려면 해당 항목을 제거하세요.",
   "9f096b0159ca9203": "어느 터미널에서나 SLK Code의 CLI를 `slk`로 실행합니다.",
   "12eba695a72d328f": "{path}에 설치되었지만 아직 PATH에 없습니다. `slk`를 실행하려면 해당 폴더를 PATH에 추가하세요.",
-  "d7131db6c2c22848": "slk 명령"
+  "d7131db6c2c22848": "slk 명령",
+  "65052ebecb39ac4a": "This account is discovered from a linked environment. Select it in a thread to use it. Manage its login and setup on the provider machine."
 }

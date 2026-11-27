@@ -12967,5 +12967,6 @@
   "686eb7025857ae55": "新しいターミナルでは {path} にある別の slk が先に実行されます。SLK Code の slk を使うには、それを削除してください。",
   "9f096b0159ca9203": "SLK Code の CLI を、どのターミナルからでも `slk` として実行できるようにします。",
   "12eba695a72d328f": "{path} にインストールしましたが、まだ PATH に含まれていません。`slk` を実行するには、そのフォルダーを PATH に追加してください。",
-  "d7131db6c2c22848": "slk コマンド"
+  "d7131db6c2c22848": "slk コマンド",
+  "65052ebecb39ac4a": "This account is discovered from a linked environment. Select it in a thread to use it. Manage its login and setup on the provider machine."
 }
