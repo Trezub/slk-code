@@ -2,6 +2,14 @@ import { describe, expect, it } from "vite-plus/test";
 import { createWorkspaceRouting, decodeMessage, encodeJson } from "./PeerCodexProtocol.ts";
 
 describe("linked Codex workspace routing", () => {
+  it("passes parameterless notifications with null params through in both directions", () => {
+    const routing = createWorkspaceRouting("machine-b", (url) => url);
+    const initialized = encodeJson({ method: "initialized", params: null });
+    expect(decodeMessage(initialized).params).toBeNull();
+    expect(routing.outgoing(initialized)).toBe(initialized);
+    expect(routing.incoming(initialized)).toBe(initialized);
+  });
+
   it("uses the workspace machine's path for creation, resumption and subsequent turns", () => {
     const routing = createWorkspaceRouting("machine-b", (url) => url);
     const start = decodeMessage(

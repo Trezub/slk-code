@@ -3,6 +3,11 @@ import { TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
 export const PEER_CODEX_ROUTE = "/api/peer/codex";
+export const PeerCodexProviders = Schema.Struct({
+  providers: Schema.Array(
+    Schema.Struct({ instanceId: ProviderInstanceId, displayName: Schema.String }),
+  ),
+});
 export const PeerCodexFrame = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("provider"), data: Schema.String }),
   Schema.Struct({ kind: Schema.Literal("executor-open"), id: Schema.String }),

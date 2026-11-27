@@ -1,4 +1,9 @@
-import { CodexSettings, type PeerCodexRequest, type PeerCodexResponse } from "@t3tools/contracts";
+import {
+  CodexSettings,
+  ProviderDriverKind,
+  type PeerCodexRequest,
+  type PeerCodexResponse,
+} from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -41,7 +46,9 @@ const resolveLaunch = Effect.fn("PeerCodexHost.resolveLaunch")(function* (
 ) {
   const settings = yield* Settings.ServerSettingsService;
   const saved = yield* settings.getSettings;
-  const entry = saved.providerInstances[instanceId];
+  const entry =
+    saved.providerInstances[instanceId] ??
+    (instanceId === "codex" ? { driver: ProviderDriverKind.make("codex") } : undefined);
   if (!saved.linkedEnvironmentsEnabled) return yield* new PeerCodexError({ reason: "disabled" });
   if (!entry || entry.driver !== "codex" || entry.enabled === false)
     return yield* new PeerCodexError({ reason: "invalid_provider" });

@@ -18,6 +18,10 @@ import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
+import * as Option from "effect/Option";
+import * as HttpClient from "effect/http/HttpClient";
+import { makeLinkedCodexDiscovery } from "../peer/LinkedCodexProviders.ts";
+import * as PeerLinks from "../peer/PeerLinks.ts";
 
 import * as ManagedProviders from "../policy/managedProviders.ts";
 import * as Settings from "../serverSettings.ts";
@@ -143,15 +147,33 @@ export const layerSettingsWatcher = (
     Effect.gen(function* () {
       const mutator = yield* ProviderInstanceRegistryMutator.ProviderInstanceRegistryMutator;
       const serverSettings = yield* Settings.ServerSettingsService;
+      const peerLinks = yield* Effect.serviceOption(PeerLinks.PeerLinks);
+      const http = yield* Effect.serviceOption(HttpClient.HttpClient);
+      const discover =
+        Option.isSome(peerLinks) && Option.isSome(http)
+          ? yield* makeLinkedCodexDiscovery.pipe(
+              Effect.provideService(PeerLinks.PeerLinks, peerLinks.value),
+              Effect.provideService(HttpClient.HttpClient, http.value),
+            )
+          : undefined;
       let secretProviders = initialSettings && vaultConfigs(initialSettings);
-      yield* settingsChanges.pipe(
+      const updates = discover
+        ? Stream.merge(settingsChanges, Stream.tick("15 seconds"))
+        : settingsChanges;
+      yield* updates.pipe(
         Stream.runForEach(() =>
           // The subscription predates the seed read, so a queued change can be
           // older than the seed. A failed current read must leave the registry intact.
           serverSettings.getSettings.pipe(
             Effect.flatMap((current) =>
               Effect.gen(function* () {
-                yield* mutator.reconcile(deriveProviderInstanceConfigMap(current));
+                const linked = discover
+                  ? yield* discover.pipe(Effect.orElseSucceed(() => ({})))
+                  : {};
+                yield* mutator.reconcile({
+                  ...linked,
+                  ...deriveProviderInstanceConfigMap(current),
+                });
                 // Reconcile leaves instances parked on an unreadable secret alone,
                 // and a corrected secret provider is what can make them readable.
                 const next = vaultConfigs(current);

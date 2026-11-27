@@ -4,7 +4,8 @@ import * as Option from "effect/Option";
 const Message = Schema.Struct({
   id: Schema.optionalKey(Schema.Union([Schema.String, Schema.Number])),
   method: Schema.optionalKey(Schema.String),
-  params: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
+  // Codex serializes parameterless notifications (including initialized) with null params.
+  params: Schema.optionalKey(Schema.NullOr(Schema.Record(Schema.String, Schema.Json))),
   result: Schema.optionalKey(Schema.Json),
   error: Schema.optionalKey(Schema.Json),
 });

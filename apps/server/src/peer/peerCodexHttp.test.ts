@@ -44,6 +44,20 @@ it.effect("allows only full-access native environment links and respects revocat
       const full = yield* session("full-access", true);
       const readOnly = yield* session("read-only", true);
       const outside = yield* session("full-access", false);
+      const catalog = (token?: string) =>
+        http.execute(
+          HttpClientRequest.get(`${peer.url}${PEER_CODEX_ROUTE}/providers`).pipe(
+            HttpClientRequest.setHeaders(token ? { authorization: `Bearer ${token}` } : {}),
+          ),
+        );
+      expect((yield* catalog()).status).toBe(401);
+      expect((yield* catalog(outside.token)).status).toBe(403);
+      expect((yield* catalog(readOnly.token)).status).toBe(403);
+      const accounts = yield* catalog(full.token);
+      expect(accounts.status).toBe(200);
+      expect(yield* accounts.json).toEqual({
+        providers: [{ instanceId: "codex", displayName: "Codex" }],
+      });
       const status = (token?: string, origin?: string) =>
         http
           .execute(
@@ -66,6 +80,7 @@ it.effect("allows only full-access native environment links and respects revocat
       expect(yield* status(full.token)).toBe(200);
       expect(yield* Ref.get(handled)).toBe(1);
       yield* peer.settings.updateSettings({ linkedEnvironmentsEnabled: false });
+      expect((yield* catalog(full.token)).status).toBe(403);
       expect(yield* status(full.token)).toBe(403);
       expect(yield* Ref.get(closed)).toBe(1);
       yield* peer.settings.updateSettings({ linkedEnvironmentsEnabled: true });
