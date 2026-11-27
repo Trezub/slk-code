@@ -266,6 +266,7 @@ describe("DesktopLifecycle", () => {
           "--no-sandbox",
           "SLKCODE://pair?token=spent",
           "slkcode://new?prompt=hello",
+          "T3CODE://app/?__clerk_status=complete",
         ]),
       );
 

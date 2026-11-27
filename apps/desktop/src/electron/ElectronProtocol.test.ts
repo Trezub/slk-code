@@ -21,6 +21,18 @@ import * as ElectronProtocol from "./ElectronProtocol.ts";
 const layerProtocol = ElectronProtocol.layer.pipe(Layer.provide(NodeServices.layer));
 
 describe("ElectronProtocol", () => {
+  it.each([false, true])(
+    "keeps SLK links alongside the Connect origin (development: %s)",
+    (isDevelopment) => {
+      const suffix = isDevelopment ? "-dev" : "";
+      assert.equal(ElectronProtocol.getDesktopOrigin(isDevelopment), `t3code${suffix}://app`);
+      assert.deepEqual(ElectronProtocol.getDesktopLinkSchemes(isDevelopment), [
+        `t3code${suffix}`,
+        `slkcode${suffix}`,
+      ]);
+    },
+  );
+
   beforeEach(() => {
     handleMock.mockReset();
     netFetchMock.mockReset();

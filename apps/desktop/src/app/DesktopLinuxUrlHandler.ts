@@ -82,6 +82,10 @@ export function renderUrlHandlerDesktopEntry(input: {
   readonly scheme: string;
   readonly iconPath?: string;
 }): string {
+  const schemes =
+    input.scheme === "t3code" || input.scheme === "t3code-dev"
+      ? ElectronProtocol.getDesktopLinkSchemes(input.scheme === "t3code-dev")
+      : [input.scheme];
   return [
     "[Desktop Entry]",
     "Type=Application",
@@ -91,7 +95,7 @@ export function renderUrlHandlerDesktopEntry(input: {
     "Terminal=false",
     "NoDisplay=true",
     "StartupNotify=false",
-    `MimeType=x-scheme-handler/${input.scheme};`,
+    `MimeType=${schemes.map((scheme) => `x-scheme-handler/${scheme};`).join("")}`,
     "",
   ].join("\n");
 }
@@ -288,7 +292,13 @@ export const make = Effect.gen(function* () {
     Effect.gen(function* () {
       const command = ChildProcess.make(
         "xdg-mime",
-        ["default", environment.linuxDesktopEntryName, `x-scheme-handler/${scheme}`],
+        [
+          "default",
+          environment.linuxDesktopEntryName,
+          ...ElectronProtocol.getDesktopLinkSchemes(environment.isDevelopment).map(
+            (scheme) => `x-scheme-handler/${scheme}`,
+          ),
+        ],
         {
           stdin: "ignore",
           stdout: "ignore",

@@ -22,6 +22,10 @@ export function getDesktopScheme(isDevelopment: boolean): string {
   return isDevelopment ? DESKTOP_DEVELOPMENT_SCHEME : DESKTOP_PRODUCTION_SCHEME;
 }
 
+export function getDesktopLinkSchemes(isDevelopment: boolean): readonly string[] {
+  return [getDesktopScheme(isDevelopment), isDevelopment ? "slkcode-dev" : "slkcode"];
+}
+
 export function getDesktopOrigin(isDevelopment: boolean): string {
   return `${getDesktopScheme(isDevelopment)}://${DESKTOP_HOST}`;
 }
