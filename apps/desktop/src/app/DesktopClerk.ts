@@ -86,7 +86,7 @@ export const desktopClerkFrontendApiHostname = resolveDesktopClerkFrontendApiHos
 );
 
 function createDesktopClerkBridge(tokenDirectory: string, isDevelopment: boolean) {
-  return createClerkBridge({
+  const bridge = createClerkBridge({
     storage: storage({ path: tokenDirectory }),
     manageSingleInstanceLock: false,
     passkeys: true,
@@ -95,6 +95,10 @@ function createDesktopClerkBridge(tokenDirectory: string, isDevelopment: boolean
       host: ElectronProtocol.DESKTOP_HOST,
     },
   });
+  // Clerk replaces Electron's privileged-scheme list with its renderer alone.
+  // Restore the legacy SLK origin before ready so Chromium can import its storage.
+  ElectronProtocol.registerDesktopSchemePrivilegesSync();
+  return bridge;
 }
 
 /** @public */

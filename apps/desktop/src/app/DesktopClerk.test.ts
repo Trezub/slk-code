@@ -17,17 +17,23 @@ afterAll(() => {
   NodeFS.rmSync(clerkStateDir, { recursive: true, force: true });
 });
 
-const { createClerkBridgeMock, requestSingleInstanceLockMock, storageAdapter, storageMock } =
-  vi.hoisted(() => ({
-    createClerkBridgeMock: vi.fn(),
-    requestSingleInstanceLockMock: vi.fn(() => true),
-    storageAdapter: {
-      getItem: vi.fn(),
-      setItem: vi.fn(),
-      removeItem: vi.fn(),
-    },
-    storageMock: vi.fn(),
-  }));
+const {
+  createClerkBridgeMock,
+  requestSingleInstanceLockMock,
+  storageAdapter,
+  storageMock,
+  registerPrivilegesMock,
+} = vi.hoisted(() => ({
+  createClerkBridgeMock: vi.fn(),
+  requestSingleInstanceLockMock: vi.fn(() => true),
+  storageAdapter: {
+    getItem: vi.fn(),
+    setItem: vi.fn(),
+    removeItem: vi.fn(),
+  },
+  storageMock: vi.fn(),
+  registerPrivilegesMock: vi.fn(),
+}));
 
 vi.mock("@clerk/electron", () => ({
   createClerkBridge: createClerkBridgeMock,
@@ -35,6 +41,10 @@ vi.mock("@clerk/electron", () => ({
 
 vi.mock("@clerk/electron/storage", () => ({
   storage: storageMock,
+}));
+vi.mock("../electron/ElectronProtocol.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../electron/ElectronProtocol.ts")>()),
+  registerDesktopSchemePrivilegesSync: registerPrivilegesMock,
 }));
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -116,6 +126,7 @@ describe("DesktopClerk", () => {
     createClerkBridgeMock.mockReset();
     requestSingleInstanceLockMock.mockReset().mockReturnValue(true);
     storageMock.mockReset();
+    registerPrivilegesMock.mockReset();
   });
 
   it.each([
@@ -175,6 +186,10 @@ describe("DesktopClerk", () => {
       assert.equal(
         createClerkBridgeMock.mock.calls[0]?.[0]?.renderer.scheme,
         isDevelopment ? "t3code-dev" : "t3code",
+      );
+      assert.isAbove(
+        registerPrivilegesMock.mock.invocationCallOrder.at(-1)!,
+        createClerkBridgeMock.mock.invocationCallOrder.at(-1)!,
       );
     },
   );
