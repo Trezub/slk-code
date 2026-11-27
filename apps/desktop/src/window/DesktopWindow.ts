@@ -30,6 +30,10 @@ import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import {
+  importRendererOriginStorage,
+  RendererOriginStorageError,
+} from "../electron/RendererOriginStorage.ts";
+import {
   MENU_ACTION_CHANNEL,
   QUIT_SHORTCUT_CHANNEL,
   SNAP_SHOT_EVENT_CHANNEL,
@@ -123,6 +127,7 @@ type DesktopWindowRuntimeServices =
 
 export type DesktopWindowError =
   | ElectronWindow.ElectronWindowCreateError
+  | RendererOriginStorageError
   | PreviewManager.PreviewManagerError;
 
 export type MainWindowZoomDirection = "in" | "out" | "reset";
@@ -1059,6 +1064,11 @@ export const make = Effect.gen(function* () {
 
     // Desktop IPC only answers the main window, so register it before its renderer can call in.
     yield* electronWindow.setMain(window);
+    yield* importRendererOriginStorage(environment.isDevelopment).pipe(
+      Effect.provideService(ElectronWindow.ElectronWindow, electronWindow),
+      Effect.tapError(() => electronWindow.clearMain(Option.some(window))),
+      Effect.tapError(() => Effect.sync(() => window.destroy())),
+    );
     remoteRequestHeaderOwner = window;
     const detachRemoteRequestHeaders = installMainWindowRemoteRequestHeaderPolicy(
       window.webContents.session,

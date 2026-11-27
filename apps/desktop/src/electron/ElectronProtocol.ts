@@ -11,10 +11,12 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 
 import * as Electron from "electron";
+import { ORIGIN_IMPORT_PATH, originImportHtml } from "./RendererOriginStorage.ts";
 
 export const DESKTOP_HOST = "app";
-const DESKTOP_PRODUCTION_SCHEME = "slkcode";
-const DESKTOP_DEVELOPMENT_SCHEME = "slkcode-dev";
+// Retain the upstream renderer identity accepted by T3 Connect. Public SLK links remain separate.
+const DESKTOP_PRODUCTION_SCHEME = "t3code";
+const DESKTOP_DEVELOPMENT_SCHEME = "t3code-dev";
 
 export function getDesktopScheme(isDevelopment: boolean): string {
   return isDevelopment ? DESKTOP_DEVELOPMENT_SCHEME : DESKTOP_PRODUCTION_SCHEME;
@@ -110,6 +112,10 @@ function withContentSecurityPolicy(response: Response, policy: string): Response
 // Must run synchronously before Electron emits ready.
 function registerDesktopSchemePrivilegesSync(): void {
   Electron.protocol.registerSchemesAsPrivileged([
+    ...["slkcode", "slkcode-dev"].map((scheme) => ({
+      scheme,
+      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+    })),
     {
       scheme: DESKTOP_PRODUCTION_SCHEME,
       privileges: {
@@ -257,6 +263,16 @@ export const make = Effect.gen(function* () {
         Effect.try({
           try: () => {
             Electron.protocol.handle(input.scheme, async (request) => {
+              const url = new URL(request.url);
+              if (url.host === DESKTOP_HOST && url.pathname === ORIGIN_IMPORT_PATH) {
+                const sourceOrigin = `${input.scheme === "t3code-dev" ? "slkcode-dev" : "slkcode"}://app`;
+                return new Response(originImportHtml(sourceOrigin), {
+                  headers: {
+                    "content-type": "text/html",
+                    "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'",
+                  },
+                });
+              }
               if ("assetDirectory" in input) {
                 return withContentSecurityPolicy(
                   await runPromise(serveDesktopAsset(request, input.assetDirectory)),

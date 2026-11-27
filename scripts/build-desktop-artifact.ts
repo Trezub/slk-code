@@ -2900,7 +2900,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       protocols: [
         {
           name: "SLK Code",
-          schemes: ["slkcode", "slkcode-dev"],
+          schemes: ["slkcode", "slkcode-dev", "t3code", "t3code-dev"],
         },
         {
           name: "Web site URL",
@@ -2953,7 +2953,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       protocols: [
         {
           name: "SLK Code",
-          schemes: ["slkcode", "slkcode-dev"],
+          schemes: ["slkcode", "slkcode-dev", "t3code", "t3code-dev"],
         },
       ],
       desktop: {
@@ -2996,7 +2996,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   }
 
   if (platform === "win") {
-    buildConfig.protocols = [{ name: "SLK Code", schemes: ["slkcode", "slkcode-dev"] }];
+    buildConfig.protocols = [
+      { name: "SLK Code", schemes: ["slkcode", "slkcode-dev", "t3code", "t3code-dev"] },
+    ];
     buildConfig.npmRebuild = false;
     buildConfig.nsis = {
       differentialPackage: true,

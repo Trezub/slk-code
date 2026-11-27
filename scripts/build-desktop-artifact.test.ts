@@ -572,7 +572,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.equal(config.productName, "SLK Code (Nightly)");
       assert.equal(config.artifactName, "SLK-Code-${version}-${arch}.${ext}");
       assert.deepEqual(config.protocols, [
-        { name: "SLK Code", schemes: ["slkcode", "slkcode-dev"] },
+        { name: "SLK Code", schemes: ["slkcode", "slkcode-dev", "t3code", "t3code-dev"] },
       ]);
       assert.deepEqual(config.publish, [
         {

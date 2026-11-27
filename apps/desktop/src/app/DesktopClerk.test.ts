@@ -172,6 +172,10 @@ describe("DesktopClerk", () => {
         [{ path: NodePath.posix.resolve(clerkStateDir, "clerk") }],
       ]);
       assert.strictEqual(createClerkBridgeMock.mock.calls[0]?.[0]?.storage, storageAdapter);
+      assert.equal(
+        createClerkBridgeMock.mock.calls[0]?.[0]?.renderer.scheme,
+        isDevelopment ? "t3code-dev" : "t3code",
+      );
     },
   );
 
@@ -343,7 +347,7 @@ it.effect(
       ]);
       yield* Effect.promise(() => revealed.promise);
       assert.deepEqual(loadURL.mock.calls, [
-        ["slkcode-dev://app/settings/providers?instanceId=work"],
+        ["t3code-dev://app/settings/providers?instanceId=work"],
       ]);
       listeners.get("open-url")!(event, "slkcode-dev://app/welcome#agents:machine-id");
       assert.equal(event.preventDefault.mock.calls.length, 1);

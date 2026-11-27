@@ -198,9 +198,17 @@ export const make = Effect.gen(function* () {
         return true;
       };
       const resumeProviderAuth = (value: string | undefined) => {
-        const destination = providerAuthReturnUrl(value);
+        const returnUrl = providerAuthReturnUrl(value);
         const expectedOrigin = `${ElectronProtocol.getDesktopScheme(environment.isDevelopment)}://app`;
-        if (!destination?.startsWith(`${expectedOrigin}/`)) return false;
+        const publicOrigin = `${environment.isDevelopment ? "slkcode-dev" : "slkcode"}://app`;
+        if (
+          !returnUrl ||
+          (!returnUrl.startsWith(`${expectedOrigin}/`) && !returnUrl.startsWith(`${publicOrigin}/`))
+        )
+          return false;
+        const destination = returnUrl.startsWith(`${publicOrigin}/`)
+          ? expectedOrigin + returnUrl.slice(publicOrigin.length)
+          : returnUrl;
         void runPromise(
           Effect.gen(function* () {
             const mainWindow = yield* electronWindow.currentMainOrFirst;

@@ -34,11 +34,18 @@
   Pop $0
 !macroend
 
+!macro registerSlkProtocol scheme
+  WriteRegStr SHCTX "Software\Classes\${scheme}" "" "URL:SLK Code"
+  WriteRegStr SHCTX "Software\Classes\${scheme}" "URL Protocol" ""
+  WriteRegStr SHCTX "Software\Classes\${scheme}\DefaultIcon" "" '$\"$appExe$\",0'
+  WriteRegStr SHCTX "Software\Classes\${scheme}\shell\open\command" "" '$\"$appExe$\" $\"%1$\"'
+!macroend
+
 !macro customInstall
-  WriteRegStr SHCTX "Software\Classes\slkcode" "" "URL:SLK Code"
-  WriteRegStr SHCTX "Software\Classes\slkcode" "URL Protocol" ""
-  WriteRegStr SHCTX "Software\Classes\slkcode\DefaultIcon" "" '$\"$appExe$\",0'
-  WriteRegStr SHCTX "Software\Classes\slkcode\shell\open\command" "" '$\"$appExe$\" $\"%1$\"'
+  !insertmacro registerSlkProtocol slkcode
+  !insertmacro registerSlkProtocol slkcode-dev
+  !insertmacro registerSlkProtocol t3code
+  !insertmacro registerSlkProtocol t3code-dev
   !ifndef DO_NOT_CREATE_START_MENU_SHORTCUT
     ${IfNot} ${FileExists} "$newStartMenuLink"
       !insertmacro createMenuDirectory
@@ -57,9 +64,16 @@
   ${EndIf}
 !macroend
 
-!macro customUnInstall
-  ReadRegStr $0 SHCTX "Software\Classes\slkcode\shell\open\command" ""
+!macro unregisterSlkProtocol scheme
+  ReadRegStr $0 SHCTX "Software\Classes\${scheme}\shell\open\command" ""
   ${If} $0 == '$\"$INSTDIR\${APP_EXECUTABLE_FILENAME}$\" $\"%1$\"'
-    DeleteRegKey SHCTX "Software\Classes\slkcode"
+    DeleteRegKey SHCTX "Software\Classes\${scheme}"
   ${EndIf}
+!macroend
+
+!macro customUnInstall
+  !insertmacro unregisterSlkProtocol slkcode
+  !insertmacro unregisterSlkProtocol slkcode-dev
+  !insertmacro unregisterSlkProtocol t3code
+  !insertmacro unregisterSlkProtocol t3code-dev
 !macroend

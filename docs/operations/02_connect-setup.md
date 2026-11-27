@@ -34,6 +34,8 @@ Create a Clerk JWT template named `t3-relay` with `{ "aud": "t3-code-relay" }`. 
 
 Enable Clerk's Native API, add `t3code-dev://app/` and `t3code://app/` to the SSO redirect allowlist, and add `t3code-dev://app` and `t3code://app` to `allowed_origins` via `PATCH https://api.clerk.com/v1/instance` (preserving existing entries).
 
+SLK retains these internal renderer origins for compatibility with the public configuration. Public sharing links still use `slkcode://`; the installer also registers the upstream schemes so OAuth returns to SLK. Whichever installed app last registers `t3code://` receives those callbacks. The first launch imports the previous SLK renderer's local storage and IndexedDB within Chromium; the backend data directory remains `.slk`.
+
 ### Android native sign-in redirects
 
 In Clerk **Native applications > Allowlist for mobile SSO redirect**, allow each variant's callback:
