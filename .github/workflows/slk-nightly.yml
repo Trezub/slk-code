@@ -89,6 +89,7 @@ jobs:
           UPSTREAM_COMMIT: ${{ steps.sync.outputs.upstream_commit }}
         run: |
           set -euo pipefail
+          cp .env.example .env
           vp install --frozen-lockfile
           sudo apt-get update
           sudo apt-get install -y libsecret-1-dev pkg-config
@@ -155,6 +156,7 @@ jobs:
           TAG: ${{ needs.prepare.outputs.release_tag }}
           T3CODE_TELEMETRY_CHANNEL: dev
         run: |
+          Copy-Item .env.example .env
           rustup target add x86_64-pc-windows-msvc
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           vp install --frozen-lockfile

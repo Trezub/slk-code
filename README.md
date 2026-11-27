@@ -12,6 +12,8 @@ The desktop app uses `slk-code` for its Electron profile, `~/.slk` for server da
 
 T3 Connect is an upstream service operated by T3 Tools, Inc. Direct peer connections are available without a fork-operated relay.
 
+Nightly builds include the public T3 Connect configuration from upstream's `.env.example`. Sign in with your own T3 Connect account in **Settings → Sharing & access** to enable it. The hosted service remains subject to T3 Tools' terms and account limits; SLK Code is unofficial and does not operate that service. For source builds, copy `.env.example` to `.env` before building to enable the same integration.
+
 ## Use Codex from another machine
 
 Run SLK Code on both machines and enable **Settings → Labs → Linked environments**. On the machine with your project, link the machine with your Codex account using the existing environment link flow and full access.
