@@ -1,5 +1,6 @@
 import {
   DEFAULT_CLIENT_SETTINGS,
+  DEFAULT_UNIFIED_SETTINGS,
   ProviderDriverKind,
   ProviderInstanceId,
   type ModelSelection,
@@ -13,8 +14,48 @@ import "~/index.css";
 
 import { render } from "../../../test/render";
 import { __setClientSettingsForTests } from "../../hooks/useSettings";
-import { deriveProviderInstanceEntries } from "../../providerInstances";
+import { deriveProviderInstanceEntries, providerInstanceEntriesFor } from "../../providerInstances";
 import { ProviderModelPicker } from "./ProviderModelPicker";
+
+it("selects a discovered linked account with no saved provider configuration", async () => {
+  const localId = ProviderInstanceId.make("codex");
+  const remoteId = ProviderInstanceId.make("linked_codex_zikauam");
+  const entries = providerInstanceEntriesFor(
+    [localId, remoteId].map((instanceId) => ({
+      instanceId,
+      driver: ProviderDriverKind.make("codex"),
+      enabled: true,
+      installed: true,
+      version: null,
+      status: "ready" as const,
+      auth: { status: "authenticated" as const },
+      checkedAt: "2026-01-01T00:00:00.000Z",
+      models: [{ slug: "gpt-6.1-sol", name: "GPT-6.1-Sol", isCustom: false, capabilities: {} }],
+      slashCommands: [],
+      skills: [],
+      ...(instanceId === remoteId ? { displayName: "Codex ZiKauam · ZiKauam-PC" } : {}),
+    })),
+    DEFAULT_UNIFIED_SETTINGS,
+    null,
+  );
+  const select = vi.fn();
+  await using screen = await render(
+    <ProviderModelPicker
+      environmentId={null}
+      activeInstanceId={localId}
+      model="gpt-6.1-sol"
+      lockedProvider={null}
+      instanceEntries={entries}
+      modelOptionsByInstance={new Map(entries.map((e) => [e.instanceId, e.models]))}
+      triggerAriaLabel="Choose model"
+      onInstanceModelChange={select}
+    />,
+  );
+  await screen.getByRole("button", { name: "Choose model" }).click();
+  await page.getByRole("button", { name: "Codex ZiKauam · ZiKauam-PC", exact: true }).click();
+  await page.getByRole("option", { name: /GPT-6.1-Sol/ }).click();
+  expect(select).toHaveBeenCalledWith(remoteId, "gpt-6.1-sol");
+});
 
 it("keeps each registry image when adding a model from another ACP agent", async () => {
   const icons = [

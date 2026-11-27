@@ -150,7 +150,12 @@ export function applyProviderInstanceSettings(
   projectId: ProjectId | null,
 ): ReadonlyArray<ProviderInstanceEntry> {
   return entries.map((entry) => {
-    const enabled = resolveProjectProviderInstanceEnabled(settings, projectId, entry.instanceId);
+    const enabled = resolveProjectProviderInstanceEnabled(
+      settings,
+      projectId,
+      entry.instanceId,
+      entry.enabled,
+    );
     return applyProviderInstanceBranding(
       enabled === entry.enabled ? entry : { ...entry, enabled },
       settings,

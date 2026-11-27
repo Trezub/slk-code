@@ -32,7 +32,10 @@ export function welcomeAgentState(
   settings: ComputerSettings | null | undefined,
 ) {
   if (!isProviderAvailable(provider)) return "attention";
-  if (settings && !resolveProjectProviderInstanceEnabled(settings, null, provider.instanceId)) {
+  if (
+    settings &&
+    !resolveProjectProviderInstanceEnabled(settings, null, provider.instanceId, provider.enabled)
+  ) {
     return "disabled";
   }
   const state = getOnboardingProviderState(provider);

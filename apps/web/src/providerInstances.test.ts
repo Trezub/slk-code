@@ -134,6 +134,39 @@ describe("isProviderInstancePickerReady", () => {
 });
 
 describe("applyProviderInstanceSettings", () => {
+  it("offers discovered accounts using runtime state while respecting project disabling", () => {
+    const instanceId = ProviderInstanceId.make("linked_codex_zikauam");
+    const projectId = ProjectId.make("project:linked");
+    const entries = deriveProviderInstanceEntries([
+      provider({
+        provider: ProviderDriverKind.make("codex"),
+        instanceId,
+        displayName: "Codex ZiKauam · ZiKauam-PC",
+        models: [model("gpt-6.1-sol")],
+      }),
+    ]);
+    const settings = { providerInstances: {}, projectSettingsOverrides: {} };
+    const [entry] = applyProviderInstanceSettings(entries, settings, projectId);
+    expect(entry?.enabled).toBe(true);
+    expect(isProviderInstancePickerReady(entry!)).toBe(true);
+    const [disabled] = applyProviderInstanceSettings(
+      entries,
+      {
+        ...settings,
+        projectSettingsOverrides: {
+          [projectId]: { providerInstances: { [instanceId]: { enabled: false } } },
+        },
+      },
+      projectId,
+    );
+    expect(disabled?.enabled).toBe(false);
+    const [offline] = applyProviderInstanceSettings(
+      entries.map((entry) => ({ ...entry, enabled: false })),
+      settings,
+      projectId,
+    );
+    expect(offline?.enabled).toBe(false);
+  });
   it("uses settings when a streamed snapshot still reports a disabled default as enabled", () => {
     const entries = deriveProviderInstanceEntries([
       provider({ provider: ProviderDriverKind.make("codex"), instanceId: "codex" }),

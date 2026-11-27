@@ -153,6 +153,7 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
                         environment.serverConfig.settings,
                         candidate.projectId,
                         provider.instanceId,
+                        provider.enabled,
                       )
                     : provider.enabled) &&
                   provider.installed &&

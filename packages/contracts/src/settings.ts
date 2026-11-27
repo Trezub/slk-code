@@ -1725,6 +1725,7 @@ export const resolveProjectProviderInstanceEnabled = (
   settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">,
   projectId: ProjectId | null,
   instanceId: ProviderInstanceId,
+  runtimeEnabled?: boolean,
 ): boolean => {
   const override =
     projectId === null
@@ -1736,7 +1737,9 @@ export const resolveProjectProviderInstanceEnabled = (
     : undefined;
   return instanceConfig !== undefined
     ? resolveProviderInstanceEnabled(instanceConfig)
-    : isUnconfiguredDefaultInstanceEnabled(instanceId);
+    : instanceId.startsWith("linked_codex_") && runtimeEnabled !== undefined
+      ? runtimeEnabled
+      : isUnconfiguredDefaultInstanceEnabled(instanceId);
 };
 
 /** The text generator a selection names, if any; it takes precedence over a provider instance. */
