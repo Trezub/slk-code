@@ -48,12 +48,29 @@ jobs:
         env:
           TAG: ${{ steps.sync.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          UPSTREAM_COMMIT: ${{ steps.sync.outputs.upstream_commit }}
         run: |
           set -euo pipefail
           # Offset the build number so the release tag cannot reuse an inherited upstream tag.
           release_tag="${TAG%.*}.$((1000000000 + ${TAG##*.}))"
+          release_data=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")
+          releases=$(jq -r '.[] | select(.draft | not) | .tag_name' <<< "$release_data")
+          # A manual release also ships fork fixes when upstream has not published another nightly.
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]] || ! jq -e --arg commit "$UPSTREAM_COMMIT" 'any(.[]; (.draft | not) and ((.body // "") | contains($commit)))' <<< "$release_data" > /dev/null; then
+            highest=${release_tag##*.}
+            prefix="${TAG%.*}."
+            while IFS= read -r published; do
+              if [[ "$published" == "$prefix"* ]]; then
+                revision=${published#"$prefix"}
+                if [[ "$revision" =~ ^[0-9]+$ ]] && (( revision >= highest )); then
+                  highest=$((revision + 1))
+                fi
+              fi
+            done <<< "$releases"
+            release_tag="$prefix$highest"
+          fi
           echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
-          releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name')
           if ! grep -Fxq "$release_tag" <<< "$releases"; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
