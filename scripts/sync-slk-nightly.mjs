@@ -20,7 +20,12 @@ try {
     ],
     { encoding: "utf8" },
   );
-  const tag = tags.split(/\r?\n/).find((entry) => nightlyPattern.test(entry));
+  const publishedTags = tags.split(/\r?\n/).filter((entry) => nightlyPattern.test(entry));
+  const requestedTag = process.env.SLK_UPSTREAM_TAG?.trim();
+  if (requestedTag && !publishedTags.includes(requestedTag)) {
+    throw new Error("The requested upstream tag is not a published nightly.");
+  }
+  const tag = requestedTag || publishedTags[0];
   if (!tag) throw new Error("No published upstream nightly found.");
 
   git("fetch", "--no-tags", `https://github.com/${upstream}.git`, `refs/tags/${tag}`);

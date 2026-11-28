@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "30 5 * * *"
   workflow_dispatch:
+    inputs:
+      upstream_tag:
+        description: Published upstream nightly (blank uses the latest; pin for fork hotfixes)
+        type: string
+        required: false
 
 concurrency:
   group: slk-nightly
@@ -37,6 +42,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          SLK_UPSTREAM_TAG: ${{ inputs.upstream_tag }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

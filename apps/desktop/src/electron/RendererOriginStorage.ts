@@ -177,6 +177,7 @@ export const importRendererOriginStorage = Effect.fn("desktop.importRendererOrig
     const source = yield* windows
       .create(options, { auxiliary: true })
       .pipe(Effect.tapError(() => Effect.sync(() => receiver.destroy())));
+    let popup: Electron.BrowserWindow | undefined;
     yield* Effect.tryPromise({
       try: async () => {
         Electron.protocol.handle(sourceScheme, (request) => {
@@ -192,9 +193,14 @@ export const importRendererOriginStorage = Effect.fn("desktop.importRendererOrig
         try {
           await receiver.loadURL(`${targetOrigin}${ORIGIN_IMPORT_PATH}`);
           if (await receiver.webContents.executeJavaScript(MARKER_CHECK_SCRIPT)) return;
+          source.webContents.on("did-create-window", (window) => {
+            popup = window;
+          });
           source.webContents.setWindowOpenHandler(({ url }) =>
             url === `${targetOrigin}${ORIGIN_IMPORT_PATH}`
-              ? { action: "allow", createWindow: () => receiver.webContents }
+              ? // Electron must create the popup with the webContents belonging to
+                // window.open. Reusing the marker-check window violates that contract.
+                { action: "allow", overrideBrowserWindowOptions: { ...options, parent: source } }
               : { action: "deny" },
           );
           await source.loadURL(`${sourceOrigin}${ORIGIN_IMPORT_PATH}`);
@@ -211,6 +217,7 @@ export const importRendererOriginStorage = Effect.fn("desktop.importRendererOrig
       Effect.ensuring(
         Effect.sync(() => {
           if (!source.isDestroyed()) source.destroy();
+          if (popup && !popup.isDestroyed()) popup.destroy();
           if (!receiver.isDestroyed()) receiver.destroy();
         }),
       ),
