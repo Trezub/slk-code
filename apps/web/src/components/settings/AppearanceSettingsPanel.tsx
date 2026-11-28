@@ -25,6 +25,7 @@ import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useTheme } from "../../hooks/useTheme";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
+import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
 import { ThemeLibrary } from "./ThemeSettings";
 import {
@@ -175,6 +176,43 @@ export function AppearanceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection id="appearance-interface" title={gt("Interface")}>
+        <SettingsRow
+          {...searchableSetting("app-icon")}
+          title={gt("App icon")}
+          devicePreference
+          description={gt("Choose the icon for this device.")}
+          resetAction={
+            settings.appIcon !== "graphite" ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset app icon to default")}
+                onClick={() => updateSettings({ appIcon: "graphite" })}
+              />
+            ) : undefined
+          }
+        >
+          <div className="flex flex-wrap gap-2" role="group" aria-label={gt("App icon")}>
+            {(
+              [
+                ["graphite", gt("Graphite")],
+                ["blue", gt("Blue")],
+                ["pearl", gt("Pearl")],
+              ] as const
+            ).map(([variant, label]) => (
+              <Button
+                key={variant}
+                variant={settings.appIcon === variant ? "outline" : "ghost"}
+                size="multiline"
+                aria-pressed={settings.appIcon === variant}
+                onClick={() => updateSettings({ appIcon: variant })}
+              >
+                <span className="flex w-20 flex-col items-center gap-1 p-2">
+                  <img src={`/app-icons/${variant}-128.png`} alt="" className="size-14" />
+                  <span className="text-xs">{label}</span>
+                </span>
+              </Button>
+            ))}
+          </div>
+        </SettingsRow>
         <SettingsRow
           {...searchableSetting("setting-appearance-contrast")}
           description={gt("Adjust the contrast of colors and borders across the interface.")}

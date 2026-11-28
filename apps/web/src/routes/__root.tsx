@@ -43,6 +43,7 @@ import { StandalonePage, StandalonePageHeader } from "../components/ui/standalon
 import { SharedTooltipProvider } from "../components/ui/shared-tooltip";
 import { AnchoredToastProvider, ToastProvider } from "../components/ui/toast";
 import { isElectron } from "../env";
+import { setAppFavicon } from "../threadNotifications";
 import { useClientSettings } from "../hooks/useSettings";
 import {
   deriveLogicalProjectKeyFromSettings,
@@ -139,6 +140,11 @@ function RootRouteNotFoundView() {
 }
 
 function RootRouteView() {
+  const appIcon = useClientSettings((settings) => settings.appIcon);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep the browser icon in sync with the device preference.
+  useEffect(() => {
+    setAppFavicon(appIcon);
+  }, [appIcon]);
   // Above every branch: app services raise toasts for the whole page, so the surface they write to
   // must not unmount when the root switches branches (for example /welcome to the app shell).
   return (

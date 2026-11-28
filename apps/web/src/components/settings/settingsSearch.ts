@@ -353,6 +353,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     targetId: "appearance",
   },
   {
+    id: "app-icon",
+    title: msg("App icon"),
+    to: "/settings/appearance",
+    searchTerms: [msg("icon graphite blue pearl appearance")],
+  },
+  {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
     id: "setting-appearance-contrast",
     title: msg("Contrast"),
