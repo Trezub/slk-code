@@ -40,6 +40,14 @@ describe("scratchEnvironmentId", () => {
     expect(actions(local, "/local/scratch").scratchEnvironmentId(null)).toBe(local);
   });
 
+  it("keeps scratch creation within the selected environments", () => {
+    const scratch = actions(local, "/local/scratch");
+    expect(scratch.scratchEnvironmentId(local, new Set([remote]))).toBe(remote);
+    expect(scratch.scratchEnvironmentId(local, new Set(["missing"]))).toBeNull();
+    expect(scratch.scratchEnvironmentId(local, new Set([remote, other]))).toBeNull();
+    expect(scratch.scratchEnvironmentId(remote, new Set([remote, other]))).toBe(remote);
+  });
+
   it("falls back when the primary environment offers no scratch root", () => {
     expect(actions(local, null).scratchEnvironmentId(remote)).toBe(remote);
     expect(actions(null, null).scratchEnvironmentId(remote)).toBe(remote);

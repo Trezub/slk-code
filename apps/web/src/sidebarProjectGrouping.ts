@@ -220,13 +220,20 @@ export function buildSidebarProjectSnapshots(
 export function buildSidebarProjectPickerEntries(input: {
   groups: ReadonlyArray<SidebarProjectSnapshot>;
   preferredProjectRef: ScopedProjectRef | null;
+  environmentIds?: ReadonlySet<string> | null;
 }) {
   const preferredProjectRef = input.preferredProjectRef;
+  const environmentIds = input.environmentIds;
   const entries = input.groups.flatMap((group): SidebarProjectPickerEntry[] => {
-    const members = group.memberProjects.filter(isPickableProjectMember);
+    const members = group.memberProjects.filter(
+      (project) =>
+        isPickableProjectMember(project) &&
+        (environmentIds == null || environmentIds.has(project.environmentId)),
+    );
     const isPreferred = preferredProjectRef
       ? group.memberProjectRefs.some(
           (projectRef) =>
+            (environmentIds == null || environmentIds.has(projectRef.environmentId)) &&
             projectRef.environmentId === preferredProjectRef.environmentId &&
             projectRef.projectId === preferredProjectRef.projectId,
         )
@@ -249,7 +256,24 @@ export function buildSidebarProjectPickerEntries(input: {
       members[0];
     if (!targetProject) return [];
 
-    return [{ group, targetProject, isPreferred }];
+    return [
+      {
+        group:
+          environmentIds == null
+            ? group
+            : {
+                ...group,
+                memberProjects: group.memberProjects.filter((project) =>
+                  environmentIds.has(project.environmentId),
+                ),
+                memberProjectRefs: group.memberProjectRefs.filter((ref) =>
+                  environmentIds.has(ref.environmentId),
+                ),
+              },
+        targetProject,
+        isPreferred,
+      },
+    ];
   });
   // The current project leads, even ahead of pinned projects.
   const preferred = entries.find((entry) => entry.isPreferred);
