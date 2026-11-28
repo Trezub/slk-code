@@ -1048,17 +1048,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const [threadSearchQuery, setThreadSearchQuery] = useState("");
   const [searchHighlightKey, setSearchHighlightKey] = useState<string | null>(null);
   const connectedEnvironmentIds = useConnectedEnvironmentIds();
-  const sidebarEnvironmentId = useUiStateStore((store) => store.sidebarEnvironmentId);
+  const sidebarEnvironmentIds = useUiStateStore((store) => store.sidebarEnvironmentIds);
   const environmentIds = useEnvironmentIdentities();
-  const environmentFilter = environmentIds.some(
-    (environment) => environment.environmentId === sidebarEnvironmentId,
-  )
-    ? sidebarEnvironmentId
-    : null;
+  const availableEnvironmentIds = new Set<string>(
+    environmentIds.map((environment) => environment.environmentId),
+  );
+  const selectedEnvironmentIds = sidebarEnvironmentIds.filter((id) =>
+    availableEnvironmentIds.has(id),
+  );
+  const environmentFilter =
+    selectedEnvironmentIds.length === 0 ? null : new Set(selectedEnvironmentIds);
   const scopedEnvironmentIds =
     environmentFilter === null
       ? connectedEnvironmentIds
-      : connectedEnvironmentIds.filter((id) => id === environmentFilter);
+      : connectedEnvironmentIds.filter((id) => environmentFilter.has(id));
   const queuePendingFileDrop = useSidebarPendingFileDropStore((s) => s.queuePendingFileDrop);
   const clearPendingFileDrop = useSidebarPendingFileDropStore((s) => s.clearPendingFileDrop);
   const [renamingThreadRef, setRenamingThreadRef] = useState<ScopedThreadRef | null>(null);
@@ -1147,7 +1150,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const threads =
     environmentFilter === null
       ? allThreads
-      : allThreads.filter((thread) => thread.environmentId === environmentFilter);
+      : allThreads.filter((thread) => environmentFilter.has(thread.environmentId));
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
     promotingDraftThreadKeys.length === 0
@@ -1231,7 +1234,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? projectScope
       : new Set(
           projects
-            .filter((project) => project.environmentId === environmentFilter)
+            .filter((project) => environmentFilter.has(project.environmentId))
             .map((project) => `${project.environmentId}:${project.id}`)
             .filter((key) => projectScope === null || projectScope.has(key)),
         );
@@ -1413,12 +1416,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)].filter(
             (group) =>
               environmentFilter === null ||
-              group.memberProjectRefs.some((ref) => ref.environmentId === environmentFilter),
+              group.memberProjectRefs.some((ref) => environmentFilter.has(ref.environmentId)),
           )
         : scopedProjectGroups.filter(
             (group) =>
               environmentFilter === null ||
-              group.memberProjectRefs.some((ref) => ref.environmentId === environmentFilter),
+              group.memberProjectRefs.some((ref) => environmentFilter.has(ref.environmentId)),
           )
       : null,
     keepEmptyFolders: (group) =>

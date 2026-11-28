@@ -1,58 +1,71 @@
 import { useGT } from "gt-react";
 import { MonitorIcon } from "lucide-react";
-import { useEnvironmentIdentities } from "../../state/environments";
+import { useEnvironmentIdentities, useEnvironmentMachines } from "../../state/environments";
 import { useUiStateStore } from "../../uiStateStore";
-import {
-  Combobox,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxPopup,
-  ComboboxTrigger,
-} from "../ui/combobox";
+import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import { Menu, MenuCheckboxItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { SidebarHeaderIconButton } from "./SidebarThreadHeader";
 
 export function SidebarEnvironmentFilter({ onChange }: { onChange: () => void }) {
   const gt = useGT();
   const environments = useEnvironmentIdentities();
-  const selectedId = useUiStateStore((state) => state.sidebarEnvironmentId);
-  const setEnvironmentId = useUiStateStore((state) => state.setSidebarEnvironmentId);
-  const items = [
-    { value: "all", label: gt("All machines") },
-    ...environments.map((environment) => ({
-      value: environment.environmentId,
-      label: environment.label,
-    })),
-  ];
-  const selected = items.find((item) => item.value === selectedId) ?? items[0]!;
-  if (environments.length < 2 && selectedId === null) return null;
+  const machines = useEnvironmentMachines();
+  const selectedIds = useUiStateStore((state) => state.sidebarEnvironmentIds);
+  const setEnvironmentIds = useUiStateStore((state) => state.setSidebarEnvironmentIds);
+  const selected = environments.filter((environment) =>
+    selectedIds.includes(environment.environmentId),
+  );
+  const all = selected.length === 0;
+  const label = all
+    ? gt("All environments")
+    : selected.map((environment) => environment.label).join(", ");
+  if (environments.length < 2 && selectedIds.length === 0) return null;
+  const select = (ids: string[]) => {
+    setEnvironmentIds(ids);
+    onChange();
+  };
   return (
-    <Combobox
-      items={items}
-      value={selected}
-      itemToStringLabel={(item) => item.label}
-      isItemEqualToValue={(a, b) => a.value === b.value}
-      onValueChange={(item) => {
-        if (!item) return;
-        setEnvironmentId(item.value === "all" ? null : item.value);
-        onChange();
-      }}
-    >
-      <ComboboxTrigger
+    <Menu>
+      <MenuTrigger
         render={
-          <SidebarHeaderIconButton label={gt("Machines: {machine}", { machine: selected.label })} />
+          <SidebarHeaderIconButton
+            label={gt("Environments: {environments}", { environments: label })}
+          />
         }
       >
-        <MonitorIcon className={selected.value === "all" ? "size-4" : "size-4 text-primary"} />
-      </ComboboxTrigger>
-      <ComboboxPopup align="start">
-        <ComboboxList>
-          {(item) => (
-            <ComboboxItem key={item.value} value={item}>
-              {item.label}
-            </ComboboxItem>
-          )}
-        </ComboboxList>
-      </ComboboxPopup>
-    </Combobox>
+        <MonitorIcon className={all ? "size-4" : "size-4 text-primary"} />
+      </MenuTrigger>
+      <MenuPopup align="start">
+        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+          {gt("Environments")}
+        </div>
+        <MenuCheckboxItem checked={all} closeOnClick={false} onCheckedChange={() => select([])}>
+          {gt("All environments")}
+        </MenuCheckboxItem>
+        <MenuSeparator />
+        {environments.map((environment) => (
+          <MenuCheckboxItem
+            key={environment.environmentId}
+            checked={!all && selectedIds.includes(environment.environmentId)}
+            closeOnClick={false}
+            onCheckedChange={(checked) =>
+              select(
+                checked
+                  ? [...selected.map((entry) => entry.environmentId), environment.environmentId]
+                  : selectedIds.filter((id) => id !== environment.environmentId),
+              )
+            }
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <EnvironmentMachineIcon
+                kind={machines.get(environment.environmentId) ?? "server"}
+                className="size-4"
+              />
+              <span className="truncate">{environment.label}</span>
+            </span>
+          </MenuCheckboxItem>
+        ))}
+      </MenuPopup>
+    </Menu>
   );
 }

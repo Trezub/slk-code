@@ -33,6 +33,7 @@ import {
   useConnectedEnvironmentIds,
   usePrimaryEnvironmentId,
   useEnvironmentIdentities,
+  useEnvironmentMachines,
 } from "../state/environments";
 import { useUiStateStore } from "../uiStateStore";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
@@ -144,8 +145,8 @@ describe("sidebar header new thread", () => {
   });
 });
 
-describe("sidebar machine filter", () => {
-  it("filters the same project across machines and restores all machines", async () => {
+describe("sidebar environment filter", () => {
+  it("keeps every environment available, supports multiple selections and restores all environments", async () => {
     const initial = useUiStateStore.getState();
     using stack = new DisposableStack();
     stack.defer(() => useUiStateStore.setState(initial, true));
@@ -156,6 +157,12 @@ describe("sidebar machine filter", () => {
       { environmentId: remote, label: "Desktop" },
     ]);
     vi.mocked(useConnectedEnvironmentIds).mockReturnValue([local, remote]);
+    vi.mocked(useEnvironmentMachines).mockReturnValue(
+      new Map([
+        [local, "laptop"],
+        [remote, "server"],
+      ]),
+    );
     const first = project("work");
     const second = { ...first, environmentId: remote };
     vi.mocked(useProjects).mockReturnValue([first, second]);
@@ -180,15 +187,29 @@ describe("sidebar machine filter", () => {
     );
     await expect.element(screen.getByText("Laptop work", { exact: true })).toBeVisible();
     await expect.element(screen.getByText("Desktop work", { exact: true })).toBeVisible();
-    await userEvent.click(screen.getByRole("combobox", { name: "Machines: All machines" }));
-    await userEvent.click(screen.getByRole("option", { name: "Desktop", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Environments: All environments" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Desktop", exact: true }));
     await expect.element(screen.getByText("Laptop work", { exact: true })).not.toBeInTheDocument();
-    await expect.element(screen.getByText("Desktop work", { exact: true })).toBeVisible();
-    expect(useUiStateStore.getState().sidebarEnvironmentId).toBe(remote);
-    await userEvent.click(screen.getByRole("combobox", { name: "Machines: Desktop" }));
-    await userEvent.click(screen.getByRole("option", { name: "All machines", exact: true }));
+    expect(useUiStateStore.getState().sidebarEnvironmentIds).toEqual([remote]);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Environments: Desktop" }));
+    await expect
+      .element(screen.getByRole("menuitemcheckbox", { name: "Desktop", exact: true }))
+      .toBeChecked();
+    await expect
+      .element(screen.getByRole("menuitemcheckbox", { name: "Laptop", exact: true }))
+      .toBeVisible();
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Laptop", exact: true }));
+    expect(useUiStateStore.getState().sidebarEnvironmentIds).toEqual([remote, local]);
     await expect.element(screen.getByText("Laptop work", { exact: true })).toBeVisible();
-    expect(useUiStateStore.getState().sidebarEnvironmentId).toBeNull();
+    await expect.element(screen.getByText("Desktop work", { exact: true })).toBeVisible();
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Desktop", exact: true }));
+    await expect.element(screen.getByText("Desktop work", { exact: true })).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("menuitemcheckbox", { name: "All environments", exact: true }),
+    );
+    await expect.element(screen.getByText("Desktop work", { exact: true })).toBeVisible();
+    expect(useUiStateStore.getState().sidebarEnvironmentIds).toEqual([]);
   });
 });
 

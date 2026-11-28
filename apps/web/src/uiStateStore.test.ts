@@ -20,7 +20,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     projectExpandedById: {},
     projectOrder: [],
     sidebarProjectScopeKeys: [],
-    sidebarEnvironmentId: null,
+    sidebarEnvironmentIds: [],
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -101,8 +101,19 @@ describe("parsePersistedState", () => {
         sidebarEnvironmentId: "machine-b",
         sidebarProjectScopeKeys: ["project-a"],
       }),
-    ).toMatchObject({ sidebarEnvironmentId: "machine-b", sidebarProjectScopeKeys: ["project-a"] });
-    expect(parsePersistedState({ sidebarEnvironmentId: "" }).sidebarEnvironmentId).toBeNull();
+    ).toMatchObject({
+      sidebarEnvironmentIds: ["machine-b"],
+      sidebarProjectScopeKeys: ["project-a"],
+    });
+    expect(parsePersistedState({ sidebarEnvironmentId: "" }).sidebarEnvironmentIds).toEqual([]);
+    expect(
+      parsePersistedState({ sidebarEnvironmentIds: ["a", "b", "a", null as unknown as string] })
+        .sidebarEnvironmentIds,
+    ).toEqual(["a", "b"]);
+    expect(
+      parsePersistedState({ sidebarEnvironmentIds: [], sidebarEnvironmentId: "old" })
+        .sidebarEnvironmentIds,
+    ).toEqual([]);
   });
   it("hydrates raw UI-owned state without server entities", () => {
     const parsed = parsePersistedState({
@@ -128,7 +139,7 @@ describe("parsePersistedState", () => {
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
-      sidebarEnvironmentId: null,
+      sidebarEnvironmentIds: [],
       pullRequestMergeMethod: "merge",
     });
   });
@@ -216,6 +227,7 @@ describe("uiStateStore persistence", () => {
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeKey: null,
+      sidebarEnvironmentIds: [],
       sidebarEnvironmentId: null,
       pullRequestMergeMethod: "merge",
     });
@@ -233,6 +245,15 @@ describe("uiStateStore persistence", () => {
     ) as PersistedUiState;
 
     expect(parsePersistedState(persisted).sidebarProjectScopeKeys).toEqual(keys);
+  });
+
+  it("restores multiple selected environments across reloads", () => {
+    persistState(makeUiState({ sidebarEnvironmentIds: ["laptop", "desktop"] }));
+    const persisted = JSON.parse(
+      localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
+    ) as PersistedUiState;
+    expect(parsePersistedState(persisted).sidebarEnvironmentIds).toEqual(["laptop", "desktop"]);
+    expect(persisted.sidebarEnvironmentId).toBeNull();
   });
 
   it("keeps a single-project scope readable by older clients", () => {
