@@ -16,6 +16,21 @@ import {
 } from "./baseSchemas.ts";
 import { ExecutionEnvironmentDescriptor } from "./environment.ts";
 
+export const DesktopNotificationActivity = Schema.Struct({
+  selected: Schema.optionalKey(Schema.Boolean),
+  activeForMs: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 120_000 })),
+});
+export type DesktopNotificationActivity = typeof DesktopNotificationActivity.Type;
+
+export class DesktopNotificationPolicyError extends Schema.TaggedError<DesktopNotificationPolicyError>()(
+  "DesktopNotificationPolicyError",
+  { cause: Schema.Defect() },
+) {
+  override get message(): string {
+    return "Failed to save the mobile notification policy.";
+  }
+}
+
 export const RelayAgentAwarenessPlatform = Schema.Literals(["ios", "android"]);
 export type RelayAgentAwarenessPlatform = typeof RelayAgentAwarenessPlatform.Type;
 

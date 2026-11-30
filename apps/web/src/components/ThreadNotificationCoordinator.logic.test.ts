@@ -202,6 +202,20 @@ describe("createThreadNotificationGate", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
+  it("consumes pending completions when an environment is filtered out", () => {
+    using _timers = fakeTimers();
+    const { gate, notify, observe } = harness();
+    observe(waking);
+    observe(woke(1));
+    gate.suppressPending();
+    observe({ ...woke(1) });
+    vi.advanceTimersByTime(RELEASED_COMPLETION_GRACE_MS);
+    expect(notify).not.toHaveBeenCalled();
+    observe(working);
+    observe(completed(2));
+    expect(notify).toHaveBeenCalledOnce();
+  });
+
   it("drops a pending wake completion when the thread is removed or the gate is cleared", () => {
     using _timers = fakeTimers();
     for (const reset of [

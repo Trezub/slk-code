@@ -20,6 +20,11 @@ import { createEnvironmentServerConfigsAtom } from "@t3tools/client-runtime/stat
 import { mergeWithDefaultKeybindings } from "@t3tools/shared/keybindings";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { WS_METHODS } from "@t3tools/contracts";
+import {
+  createAtomCommandScheduler,
+  createEnvironmentRpcCommand,
+} from "@t3tools/client-runtime/state/runtime";
 
 import { isConnectedWithConfig } from "../components/settings/scopedSettings";
 import { environmentCatalog } from "../connection/catalog";
@@ -28,6 +33,16 @@ import { environmentAtomList } from "./environmentAtomList";
 import { primaryEnvironmentIdAtom, localEnvironmentIdAtom } from "./primaryEnvironment";
 import { environmentSession } from "./session";
 import { reuseProvidersIgnoringCheckedAt } from "./serverProviders.logic";
+
+export const reportDesktopNotificationActivity = createEnvironmentRpcCommand(
+  connectionAtomRuntime,
+  {
+    label: "environment-data:desktop-notification-activity",
+    tag: WS_METHODS.serverReportDesktopActivity,
+    scheduler: createAtomCommandScheduler(),
+    concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
+  },
+);
 
 // Subscribe to every environment's themes; primary can change without reconnecting or updating the subscription.
 export const serverEnvironment = createServerEnvironmentAtoms(connectionAtomRuntime, {

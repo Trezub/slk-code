@@ -118,6 +118,12 @@ export function createThreadNotificationGate<Key>(
         releases.set(key, { at, timer: undefined });
       }
     },
+    suppressPending(): void {
+      for (const [key, { at }] of releases) {
+        skip(key, at);
+        cancel(key);
+      }
+    },
     /** Forgets threads that left the snapshot. */
     retain(keys: ReadonlySet<Key>): void {
       for (const key of handled.keys()) if (!keys.has(key)) handled.delete(key);

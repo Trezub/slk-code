@@ -10,6 +10,8 @@ import {
 } from "@t3tools/contracts";
 import {
   RelayApi,
+  DesktopNotificationPolicyError,
+  type DesktopNotificationActivity,
   type RelayAgentActivityPublishProofPayload,
   type RelayAgentActivityState,
 } from "@t3tools/contracts/relay";
@@ -33,6 +35,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
+import * as Semaphore from "effect/Semaphore";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -62,6 +65,11 @@ export class AgentAwarenessRelay extends Context.Service<
     readonly drain: Effect.Effect<void>;
     readonly requestCatchUp: () => Effect.Effect<void>;
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
+    readonly reportDesktopActivity: (
+      client: object,
+      input: DesktopNotificationActivity,
+    ) => Effect.Effect<void, DesktopNotificationPolicyError>;
+    readonly releaseDesktop: (client: object) => Effect.Effect<void>;
   }
 >()("t3/relay/AgentAwarenessRelay") {}
 
@@ -435,6 +443,37 @@ export const make = Effect.gen(function* () {
   const startedAt = (yield* DateTime.now).epochMilliseconds;
   const catchUpRequests = yield* Queue.dropping<void>(1);
   const publishedStateByThreadRef = yield* Ref.make(new Map<ThreadId, string>());
+  const desktopActivity = new Map<object, number>();
+  const policyLock = yield* Semaphore.make(1);
+  const selectionSecret = "desktop-notification-environment-selected";
+  let selected: boolean | undefined;
+  const remotelyPublishedThreads = new Set<ThreadId>();
+  const mobileActivityAllowed = Effect.gen(function* () {
+    if (selected === undefined) {
+      const stored = yield* secrets.get(selectionSecret);
+      selected = Option.isNone(stored) || new TextDecoder().decode(stored.value) !== "false";
+    }
+    const now = (yield* DateTime.now).epochMilliseconds;
+    for (const [client, deadline] of desktopActivity) {
+      if (deadline <= now) desktopActivity.delete(client);
+    }
+    return selected && desktopActivity.size === 0;
+  }).pipe(policyLock.withPermits(1));
+  const reportDesktopActivity = Effect.fn("AgentAwarenessRelay.reportDesktopActivity")(
+    function* (client: object, input: DesktopNotificationActivity) {
+      if (input.selected !== undefined && input.selected !== selected) {
+        yield* secrets.set(selectionSecret, new TextEncoder().encode(String(input.selected)));
+        selected = input.selected;
+      }
+      if (input.activeForMs === 0) desktopActivity.delete(client);
+      else desktopActivity.set(client, (yield* DateTime.now).epochMilliseconds + input.activeForMs);
+      if (selected === false || input.activeForMs > 0) {
+        for (const threadId of remotelyPublishedThreads) yield* enqueueTopLevelPublish(threadId);
+      }
+    },
+    policyLock.withPermits(1),
+    Effect.mapError((cause) => new DesktopNotificationPolicyError({ cause })),
+  );
   // Android keys alerts by phase and time, so a child's unchanged request keeps
   // its first alert time through parent renames, relinks and the parent's own requests.
   const childAlertByThread = new Map<ThreadId, SubagentAlert>();
@@ -500,6 +539,7 @@ export const make = Effect.gen(function* () {
     cachedRelayClient = undefined;
     publishConfirmDeadlines.clear();
     heldCompletions.clear();
+    remotelyPublishedThreads.clear();
     yield* Ref.set(publishedStateByThreadRef, new Map());
   });
 
@@ -537,6 +577,10 @@ export const make = Effect.gen(function* () {
       readonly state: RelayAgentActivityState | null;
       readonly reason: string;
     }) {
+      // The original relay has no silent-update flag. Clear its card instead of publishing an alerting state.
+      const allowed = yield* mobileActivityAllowed;
+      const state = allowed ? input.state : null;
+      if (!allowed && !remotelyPublishedThreads.has(threadId)) return;
       if (cachedRelayClient === undefined) {
         cachedRelayClient = yield* makeRelayClient(relayConfig);
       }
@@ -545,7 +589,7 @@ export const make = Effect.gen(function* () {
         relayIssuer: relayConfig.issuer,
         environmentId,
         threadId,
-        state: input.state,
+        state,
         jti: yield* random.uuidV4(),
       }).pipe(Effect.provideService(EnvironmentSigningKey, signingKey));
 
@@ -553,8 +597,8 @@ export const make = Effect.gen(function* () {
         environmentId,
         threadId,
         projectId: input.projectId,
-        statePhase: input.state?.phase ?? null,
-        hasState: input.state !== null,
+        statePhase: state?.phase ?? null,
+        hasState: state !== null,
         reason: input.reason,
       });
 
@@ -565,11 +609,14 @@ export const make = Effect.gen(function* () {
             threadId,
           },
           payload: {
-            state: input.state,
+            state,
             proof,
           },
         })
         .pipe(Effect.timeout("10 seconds"));
+
+      if (state === null) remotelyPublishedThreads.delete(threadId);
+      else remotelyPublishedThreads.add(threadId);
 
       yield* Effect.logInfo("agent activity publish completed", {
         environmentId,
@@ -605,6 +652,19 @@ export const make = Effect.gen(function* () {
     });
     const publishIdentity = agentAwarenessPublishIdentity(snapshot.state, snapshot.subagentWait);
     const publishedStateByThread = yield* Ref.get(publishedStateByThreadRef);
+    if (!(yield* mobileActivityAllowed)) {
+      yield* publishState({
+        projectId: snapshot.projectId,
+        state: snapshot.state,
+        reason: snapshot.reason,
+      });
+      publishConfirmDeadlines.delete(threadId);
+      heldCompletions.delete(threadId);
+      yield* Ref.update(publishedStateByThreadRef, (states) =>
+        new Map(states).set(threadId, publishIdentity),
+      );
+      return;
+    }
     if (
       (snapshot.state?.phase === "completed" || snapshot.state?.phase === "failed") &&
       !hasLivePublishedState(publishedStateByThread, threadId)
@@ -995,6 +1055,10 @@ export const make = Effect.gen(function* () {
   );
 
   return AgentAwarenessRelay.of({
+    reportDesktopActivity,
+    releaseDesktop: Effect.fn("AgentAwarenessRelay.releaseDesktop")((client: object) =>
+      Effect.sync(() => void desktopActivity.delete(client)),
+    ),
     publishThread,
     drain: worker.drain,
     requestCatchUp: Effect.fn("AgentAwarenessRelay.requestCatchUp")(function () {

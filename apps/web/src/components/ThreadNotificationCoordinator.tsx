@@ -42,6 +42,8 @@ import {
   type ThreadNotificationObservation,
 } from "./ThreadNotificationCoordinator.logic";
 import { toastManager } from "./ui/toast";
+import { useUiStateStore } from "../uiStateStore";
+import { notificationEnvironmentSelected } from "../notificationEnvironmentFilter";
 
 interface NotificationState extends ThreadNotificationObservation {
   readonly raw: OrchestrationV2ThreadShell;
@@ -72,6 +74,12 @@ export function startThreadNotifications(
     { environmentId: EnvironmentId; threadId: ThreadId; notification: Notification }
   >();
   const watched = new Map<EnvironmentId, WatchedEnvironment>();
+  const environmentSelected = (environmentId: EnvironmentId) =>
+    notificationEnvironmentSelected(
+      environmentId,
+      useUiStateStore.getState().sidebarEnvironmentIds,
+      registry.get(environmentSummaries.environmentIdsAtom),
+    );
 
   const trackNotification = (
     environmentId: EnvironmentId,
@@ -110,11 +118,17 @@ export function startThreadNotifications(
   // A notification shown before the tag filter turned on must not stay on screen. While hiding,
   // one whose thread left the live list (archived) cannot be judged, so it closes too.
   const closeHiddenPending = () => {
+    for (const [environmentId, entry] of watched) {
+      if (!environmentSelected(environmentId)) entry.gate.suppressPending();
+    }
     const hidden = registry.get(environmentThreadShells.hiddenThreadKeysAtom);
     const live = registry.get(environmentThreadShells.anyEnvironmentHidingAtom)
       ? new Set(registry.get(environmentThreadShells.threadRefsAtom).map(threadKey))
       : null;
-    const shouldClose = (key: string) => hidden.has(key) || (live !== null && !live.has(key));
+    const shouldClose = (key: string) =>
+      !environmentSelected(parseThreadKey(key).environmentId) ||
+      hidden.has(key) ||
+      (live !== null && !live.has(key));
     closeToasts(shouldClose);
     const count = pending.size;
     for (const [tag, entry] of pending) {
@@ -136,6 +150,7 @@ export function startThreadNotifications(
     kind: ThreadNotificationKind,
   ) => {
     const { thread, status } = state;
+    if (!environmentSelected(environmentId)) return;
     if (
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)
@@ -157,8 +172,11 @@ export function startThreadNotifications(
                 ? m(msg("Guest request"))
                 : m(msg("Input needed"));
     if (hasNotificationSound(mode)) {
-      void playNotificationSound(kind, () =>
-        hasNotificationSound(getClientSettings().notificationMode),
+      void playNotificationSound(
+        kind,
+        () =>
+          environmentSelected(environmentId) &&
+          hasNotificationSound(getClientSettings().notificationMode),
       );
     }
     if (
@@ -307,7 +325,7 @@ export function startThreadNotifications(
     for (const [prior, state] of changed) {
       entry.gate.observe(state.thread.id, prior, state, {
         archived: state.thread.archivedAt !== null,
-        quiet: state.raw.latestRunStopRequested === true,
+        quiet: state.raw.latestRunStopRequested === true || !environmentSelected(environmentId),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),
       });
     }
@@ -431,6 +449,7 @@ export function startThreadNotifications(
     environmentSummaries.environmentIdsAtom,
     () => {
       pruneRemovedEnvironments();
+      closeHiddenPending();
       syncEnvironments();
     },
   );
@@ -440,6 +459,9 @@ export function startThreadNotifications(
     registry.subscribe(environmentThreadShells.threadRefsAtom, closeHiddenPending),
   ];
   const unsubscribeRoute = router.subscribe("onResolved", closeOpenedThreadToasts);
+  const unsubscribeFilter = useUiStateStore.subscribe((state, previous) => {
+    if (state.sidebarEnvironmentIds !== previous.sidebarEnvironmentIds) closeHiddenPending();
+  });
   onSettings();
 
   return () => {
@@ -447,6 +469,7 @@ export function startThreadNotifications(
     unsubscribeEnvironmentIds();
     for (const unsubscribe of unsubscribeHidden) unsubscribe();
     unsubscribeRoute();
+    unsubscribeFilter();
     for (const entry of watched.values()) entry.unsubscribe();
     watched.clear();
     stopModeListeners();

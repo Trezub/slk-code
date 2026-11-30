@@ -86,6 +86,7 @@ vi.mock(import("../threadNotifications"), async (original) => ({
 }));
 
 import { startThreadNotifications } from "./ThreadNotificationCoordinator";
+import { useUiStateStore } from "../uiStateStore";
 
 let registry: AtomRegistry.AtomRegistry;
 const shellAtom = Atom.family((_id: string) => Atom.make<unknown>(null));
@@ -194,6 +195,9 @@ function shell(overrides: Partial<typeof thread> = {}, ...others: Partial<typeof
 function setup() {
   vi.clearAllMocks();
   const stack = new AsyncDisposableStack();
+  const originalFilter = useUiStateStore.getState().sidebarEnvironmentIds;
+  useUiStateStore.getState().setSidebarEnvironmentIds([]);
+  stack.defer(() => useUiStateStore.getState().setSidebarEnvironmentIds(originalFilter));
   registry = AtomRegistry.make();
   const testRegistry = registry;
   stack.defer(() => testRegistry.dispose());
@@ -240,6 +244,39 @@ function setup() {
     [Symbol.asyncDispose]: () => stack.disposeAsync(),
   };
 }
+
+it("filters notifications immediately and consumes hidden transitions without replay on reselection", async () => {
+  await using app = setup();
+  app.start();
+  state.shells.set("one", shell({ hasPendingApprovals: true }));
+  expect(TestNotification.sent).toHaveLength(1);
+  useUiStateStore.getState().setSidebarEnvironmentIds(["two"]);
+  expect(TestNotification.sent[0]!.close).toHaveBeenCalledOnce();
+  expect(state.badge).toHaveBeenLastCalledWith(0);
+  state.shells.set("one", shell({ hasPendingUserInput: true }));
+  expect(TestNotification.sent).toHaveLength(1);
+  useUiStateStore.getState().setSidebarEnvironmentIds([]);
+  state.shells.set("one", shell({ hasPendingUserInput: true }));
+  expect(TestNotification.sent).toHaveLength(1);
+  state.shells.set("two", shell({ hasPendingApprovals: true }));
+  expect(TestNotification.sent).toHaveLength(2);
+});
+
+it("filters in-app toasts and closes existing toasts when the selection changes", async () => {
+  await using app = setup();
+  focused = true;
+  state.inApp = true;
+  state.toast.mockReturnValue("toast-one");
+  app.start();
+  state.shells.set("one", shell({ hasPendingApprovals: true }));
+  expect(state.toast).toHaveBeenCalledOnce();
+  useUiStateStore.getState().setSidebarEnvironmentIds(["two"]);
+  expect(state.closeToast).toHaveBeenCalledWith("toast-one");
+  state.shells.set("one", shell({ hasPendingUserInput: true }));
+  expect(state.toast).toHaveBeenCalledOnce();
+  state.shells.set("two", shell({ hasPendingUserInput: true }));
+  expect(state.toast).toHaveBeenCalledTimes(2);
+});
 
 it.each(["hasPendingApprovals", "hasPendingUserInput"] as const)(
   "badges %s and clears when notifications are disabled",

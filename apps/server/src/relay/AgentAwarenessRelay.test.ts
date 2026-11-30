@@ -169,6 +169,7 @@ const makeTestRelay = Effect.fnUntraced(function* (
     readonly respond?: (attempt: number) => Response;
     readonly failSecretRead?: (name: string) => boolean;
     readonly linked?: boolean;
+    readonly selected?: boolean;
     readonly readShell?: (threadId: ThreadId) => Effect.Effect<OrchestrationV2ThreadShell | null>;
     readonly domainEvents?: Stream.Stream<OrchestrationV2DomainEvent>;
     readonly catchUpThreads?: ReadonlyArray<OrchestrationV2ThreadShell>;
@@ -185,6 +186,12 @@ const makeTestRelay = Effect.fnUntraced(function* (
         ],
   );
   const secretReads: string[] = [];
+  if (options.selected !== undefined) {
+    values.set(
+      "desktop-notification-environment-selected",
+      new TextEncoder().encode(String(options.selected)),
+    );
+  }
   const secrets = ServerSecretStore.ServerSecretStore.of({
     get: (name) =>
       Effect.suspend(() => {
@@ -340,6 +347,100 @@ const makeTestRelay = Effect.fnUntraced(function* (
 });
 
 describe("AgentAwarenessRelay", () => {
+  it.effect(
+    "suppresses mobile activity while a desktop is active without replaying skipped events",
+    () =>
+      Effect.gen(function* () {
+        const { relay, currentShell, publications } = yield* makeTestRelay();
+        const first = {};
+        const second = {};
+        yield* relay.reportDesktopActivity(first, { selected: true, activeForMs: 120_000 });
+        yield* relay.reportDesktopActivity(second, { activeForMs: 120_000 });
+        yield* relay.publishThread(THREAD_ID);
+        yield* relay.drain;
+        assert.strictEqual(publications.length, 0);
+        yield* relay.releaseDesktop(first);
+        yield* Ref.update(currentShell, (current) =>
+          current === null ? null : { ...current, title: "Still suppressed by second window" },
+        );
+        yield* relay.publishThread(THREAD_ID);
+        yield* relay.drain;
+        assert.strictEqual(publications.length, 0);
+        yield* TestClock.adjust(120_001);
+        yield* relay.publishThread(THREAD_ID);
+        yield* relay.drain;
+        assert.strictEqual(publications.length, 0);
+        yield* Ref.update(currentShell, (current) =>
+          current === null
+            ? null
+            : {
+                ...current,
+                pendingRuntimeRequest: {
+                  id: RuntimeRequestId.make("new-approval"),
+                  kind: "command" as const,
+                  createdAt: DateTime.makeUnsafe(NOW),
+                },
+              },
+        );
+        yield* relay.publishThread(THREAD_ID);
+        yield* relay.drain;
+        assert.strictEqual(publications.at(-1)?.state?.phase, "waiting_for_approval");
+      }).pipe(Effect.scoped),
+  );
+
+  it.effect("loads a saved environment exclusion without a connected desktop", () =>
+    Effect.gen(function* () {
+      const { relay, publications } = yield* makeTestRelay({ selected: false });
+      yield* relay.publishThread(THREAD_ID);
+      yield* relay.drain;
+      assert.deepStrictEqual(publications, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("consumes a completion held for confirmation when desktop activity resumes", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(NOW)));
+      const { relay, publications, currentShell } = yield* makeTestRelay();
+      yield* relay.publishThread(THREAD_ID);
+      yield* TestClock.adjust("1 second");
+      yield* Ref.set(
+        currentShell,
+        shell({ status: "completed", latestRunCompletedAt: yield* DateTime.now }),
+      );
+      yield* relay.publishThread(THREAD_ID);
+      yield* relay.reportDesktopActivity({}, { activeForMs: 120_000 });
+      yield* relay.drain;
+      yield* TestClock.adjust(120_001);
+      yield* relay.drain;
+      yield* relay.publishThread(THREAD_ID);
+      yield* relay.drain;
+      assert.deepStrictEqual(
+        publications.map(({ state }) => state?.phase ?? null),
+        ["running", null],
+      );
+      yield* Ref.set(currentShell, shell());
+      yield* relay.publishThread(THREAD_ID);
+      assert.strictEqual(publications.at(-1)?.state?.phase, "running");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("persists the environment filter and clears published activity when filtered out", () =>
+    Effect.gen(function* () {
+      const { relay, publications, secrets } = yield* makeTestRelay();
+      yield* relay.publishThread(THREAD_ID);
+      yield* relay.drain;
+      assert.strictEqual(publications.length, 1);
+      yield* relay.reportDesktopActivity({}, { selected: false, activeForMs: 0 });
+      yield* relay.drain;
+      assert.strictEqual(publications.at(-1)?.state, null);
+      const stored = yield* secrets.get("desktop-notification-environment-selected");
+      assert.strictEqual(Option.isSome(stored) && new TextDecoder().decode(stored.value), "false");
+      yield* relay.reportDesktopActivity({}, { selected: true, activeForMs: 0 });
+      yield* relay.publishThread(THREAD_ID);
+      yield* relay.drain;
+      assert.strictEqual(publications.length, 2);
+    }).pipe(Effect.scoped),
+  );
   it.effect("publishes the parent as needing approval while its subagent waits", () =>
     Effect.gen(function* () {
       const shells = yield* Ref.make(
