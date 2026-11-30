@@ -319,6 +319,32 @@ describe("environment grouping", () => {
     });
   });
 
+  it("restricts picker targets to selected environments even for the current grouped project", () => {
+    const local = makeProject({ repositoryIdentity });
+    const remote = makeProject({ repositoryIdentity, environmentId: remoteEnvironmentId });
+    const groups = buildSidebarProjectSnapshots({
+      projects: [
+        local,
+        remote,
+        makeProject({ id: ProjectId.make("local-only"), workspaceRoot: "/local/only" }),
+      ],
+      settings: defaultGroupingSettings,
+      primaryEnvironmentId,
+      resolveEnvironmentLabel: () => null,
+    });
+    const entries = buildSidebarProjectPickerEntries({
+      groups,
+      preferredProjectRef: { environmentId: local.environmentId, projectId: local.id },
+      environmentIds: new Set([remoteEnvironmentId]),
+    });
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.targetProject.environmentId).toBe(remoteEnvironmentId);
+    expect(entries[0]?.isPreferred).toBe(false);
+    expect(entries[0]?.group.memberProjectRefs).toEqual([
+      { environmentId: remoteEnvironmentId, projectId: remote.id },
+    ]);
+  });
+
   it("puts the preferred project before pinned projects", () => {
     const project = (title: string, pinnedAt: string | null = null) =>
       makeProject({
