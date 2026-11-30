@@ -6,7 +6,7 @@ import { encodePngIco } from "./lib/icon-export.ts";
 const root = NodePath.resolve(import.meta.dirname, "..");
 const assets = NodePath.resolve(root, "assets/slk");
 const check = process.argv.includes("--check");
-const source = await NodeFSP.readFile(NodePath.resolve(assets, "logo.svg"));
+const source = await NodeFSP.readFile(NodePath.resolve(assets, "variants/graphite/source.png"));
 const mark = await NodeFSP.readFile(NodePath.resolve(assets, "mark.svg"));
 
 async function output(path, bytes) {
@@ -35,6 +35,19 @@ const ico = encodePngIco(
 );
 await output(NodePath.resolve(assets, "icon.ico"), ico);
 await output(NodePath.resolve(assets, "app-icon.icon/Assets/mark.svg"), mark);
+for (const variant of ["graphite", "blue", "pearl"]) {
+  const input = await NodeFSP.readFile(NodePath.resolve(assets, `variants/${variant}/source.png`));
+  for (const size of [32, 128, 512]) {
+    await output(
+      NodePath.resolve(root, `apps/web/public/app-icons/${variant}-${size}.png`),
+      await sharp(input).resize(size, size).png().toBuffer(),
+    );
+  }
+  await output(
+    NodePath.resolve(root, `apps/desktop/resources/app-icons/${variant}.png`),
+    await sharp(input).resize(512, 512).png().toBuffer(),
+  );
+}
 const webIcons = [
   ["favicon-16x16.png", 16],
   ["favicon-32x32.png", 32],

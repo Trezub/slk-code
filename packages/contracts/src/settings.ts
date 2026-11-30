@@ -413,7 +413,11 @@ export const VoiceTranscriptionDestination = Schema.Union([
 ]);
 export type VoiceTranscriptionDestination = typeof VoiceTranscriptionDestination.Type;
 
+export const AppIconVariant = Schema.Literals(["graphite", "blue", "pearl"]);
+export type AppIconVariant = typeof AppIconVariant.Type;
+
 export const ClientSettingsSchema = Schema.Struct({
+  appIcon: AppIconVariant.pipe(Schema.withDecodingDefault(Effect.succeed("graphite" as const))),
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
   ),
@@ -2147,6 +2151,7 @@ export function requiredScopesForProjectMutation(
 }
 
 export const ClientSettingsPatch = Schema.Struct({
+  appIcon: Schema.optionalKey(AppIconVariant),
   notificationMode: Schema.optionalKey(NotificationMode),
   inAppNotificationsEnabled: Schema.optionalKey(Schema.Boolean),
   diffColorScheme: Schema.optionalKey(DiffColorScheme),

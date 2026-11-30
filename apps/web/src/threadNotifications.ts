@@ -39,6 +39,17 @@ export function threadNotificationTag(environmentId: EnvironmentId, threadId: Th
 let originalFavicon: HTMLLinkElement | undefined;
 let badgeFavicon: HTMLLinkElement | undefined;
 
+export function setAppFavicon(variant: ClientSettings["appIcon"]) {
+  const favicon = originalFavicon ?? document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (favicon) {
+    favicon.href = `/app-icons/${variant}-32.png`;
+    favicon.type = "image/png";
+    favicon.sizes.value = "32x32";
+  }
+  const touchIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+  if (touchIcon) touchIcon.href = `/app-icons/${variant}-512.png`;
+}
+
 export function setNotificationBadge(count: number) {
   const bridge = window.desktopBridge;
   let image: string | null = null;

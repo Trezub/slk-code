@@ -1,3 +1,4 @@
+import { applyAppIcon } from "../../app/DesktopAppIcon.ts";
 import { ClientSettingsSchema } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -15,7 +16,9 @@ export const getClientSettings = DesktopIpc.makeIpcMethod({
   result: Schema.NullOr(ClientSettingsSchema),
   handler: Effect.fn("desktop.ipc.clientSettings.get")(function* () {
     const clientSettings = yield* DesktopClientSettings.DesktopClientSettings;
-    return Option.getOrNull(yield* clientSettings.get);
+    const settings = Option.getOrNull(yield* clientSettings.get);
+    yield* applyAppIcon(settings?.appIcon ?? "graphite");
+    return settings;
   }),
 });
 
@@ -29,5 +32,6 @@ export const setClientSettings = DesktopIpc.makeIpcMethod({
     yield* clientSettings.set(settings);
     yield* snapShot.configure(settings);
     yield* applyLanguage(settings.language);
+    yield* applyAppIcon(settings.appIcon);
   }),
 });
