@@ -206,7 +206,7 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
       const otherBin = path.join(root, "other-bin");
       const newBin = path.join(root, "new bin");
       yield* fs.makeDirectory(otherBin);
-      yield* fs.writeFileString(path.join(otherBin, "t3"), "", { mode: 0o755 });
+      yield* fs.writeFileString(path.join(otherBin, "slk"), "", { mode: 0o755 });
       const output: Array<string> = [];
       yield* provide(Command.runWith(installCommand, { version: VERSION })([]), {
         PATH: `${otherBin}:${newBin}`,
@@ -219,7 +219,7 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
           },
         }),
       );
-      assert.include(output.join("\n"), `so run '${path.join(newBin, "t3")}' to use this one.`);
+      assert.include(output.join("\n"), `so run '${path.join(newBin, "slk")}' to use this one.`);
     }),
   );
 
