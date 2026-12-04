@@ -17,7 +17,7 @@ export function SidebarEnvironmentFilter({ onChange }: { onChange: () => void })
   );
   const all = selected.length === 0;
   const label = all
-    ? gt("All environments")
+    ? gt`All environments`
     : selected.map((environment) => environment.label).join(", ");
   if (environments.length < 2 && selectedIds.length === 0) return null;
   const select = (ids: string[]) => {
@@ -27,20 +27,16 @@ export function SidebarEnvironmentFilter({ onChange }: { onChange: () => void })
   return (
     <Menu>
       <MenuTrigger
-        render={
-          <SidebarHeaderIconButton
-            label={gt("Environments: {environments}", { environments: label })}
-          />
-        }
+        render={<SidebarHeaderIconButton label={gt`Environments: ${{ environments: label }}`} />}
       >
         <MonitorIcon className={all ? "size-4" : "size-4 text-primary"} />
       </MenuTrigger>
       <MenuPopup align="start">
         <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
-          {gt("Environments")}
+          {gt`Environments`}
         </div>
         <MenuCheckboxItem checked={all} closeOnClick={false} onCheckedChange={() => select([])}>
-          {gt("All environments")}
+          {gt`All environments`}
         </MenuCheckboxItem>
         <MenuSeparator />
         {environments.map((environment) => (

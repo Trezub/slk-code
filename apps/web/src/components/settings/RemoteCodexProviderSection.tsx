@@ -31,17 +31,15 @@ export function RemoteCodexProviderSection(props: {
     setSaving(false);
   };
   const items = [
-    { value: "local", label: gt("This machine") },
+    { value: "local", label: gt`This machine` },
     ...[...links].map(([value, label]) => ({ value, label })),
     ...(source && !links.has(EnvironmentId.make(source)) ? [{ value: source, label: source }] : []),
   ];
   return (
     <>
       <SettingsRow
-        title={gt("Provider machine")}
-        description={gt(
-          "Use your Codex account on a linked machine. Files and commands stay on this machine. The link must allow full access.",
-        )}
+        title={gt`Provider machine`}
+        description={gt`Use your Codex account on a linked machine. Files and commands stay on this machine. The link must allow full access.`}
       >
         <Select
           items={items}
@@ -55,7 +53,7 @@ export function RemoteCodexProviderSection(props: {
               });
           }}
         >
-          <SelectTrigger aria-label={gt("Provider machine")}>
+          <SelectTrigger aria-label={gt`Provider machine`}>
             <SelectValue />
           </SelectTrigger>
           <SelectPopup>
@@ -69,15 +67,13 @@ export function RemoteCodexProviderSection(props: {
       </SettingsRow>
       {source ? (
         <SettingsRow
-          title={gt("Remote provider instance")}
-          description={gt(
-            "Use codex for the default account, or the instance ID configured on the provider machine.",
-          )}
+          title={gt`Remote provider instance`}
+          description={gt`Use codex for the default account, or the instance ID configured on the provider machine.`}
         >
           <Input
             key={`${source}:${remoteInstance}`}
             defaultValue={remoteInstance}
-            aria-label={gt("Remote provider instance")}
+            aria-label={gt`Remote provider instance`}
             disabled={props.readOnly || saving}
             onBlur={(event) => {
               const value = event.currentTarget.value.trim() || "codex";
