@@ -1,3 +1,4 @@
+import * as AgentAwarenessRelay from "../src/relay/AgentAwarenessRelay.ts";
 // @effect-diagnostics nodeBuiltinImport:off - Measures real local HTTP, SSE, and WebSocket sockets.
 import * as NodeHttp from "node:http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -1307,6 +1308,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
       );
 
       const layerUnusedServices = Layer.mergeAll(
+        Layer.mock(AgentAwarenessRelay.AgentAwarenessRelay)({ releaseDesktop: () => Effect.void }),
         Layer.mock(BuiltInDrivers.SourceControlDrivers)({ kinds: [], loaded: () => [] }),
         Layer.mock(DocumentText.DocumentText)({}),
         Layer.mock(ServerSecretStore.ServerSecretStore)({}),
