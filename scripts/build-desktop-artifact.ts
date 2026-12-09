@@ -1064,8 +1064,8 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
   ];
 }
 
-// Includes the precompiled server cache emitted by afterPack.
-export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 128;
+// Includes afterPack bytecode files; the SLK bundle currently packages 145 files.
+export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 160;
 export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
   {

@@ -125,7 +125,7 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.publish == 'true'
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -170,6 +170,23 @@ jobs:
           node scripts/build-desktop-artifact.ts --platform win --target nsis --arch x64 --build-version ($env:TAG.Substring(1)) --output-dir slk-nightly
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
+      - name: Build and verify the Windows server archive
+        shell: pwsh
+        env:
+          TAG: ${{ needs.prepare.outputs.release_tag }}
+          T3CODE_TELEMETRY_CHANNEL: dev
+        run: |
+          $env:APP_VERSION = $env:TAG.Substring(1)
+          node apps/server/scripts/cli.ts build-exe --verbose
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $monitorDir = Join-Path $env:RUNNER_TEMP 'cli-resource-monitor'
+          New-Item -ItemType Directory -Force (Join-Path $monitorDir 'win32-x64') | Out-Null
+          Copy-Item native/resource-monitor/target/x86_64-pc-windows-msvc/release/t3-resource-monitor.exe (Join-Path $monitorDir 'win32-x64/t3-resource-monitor.exe')
+          node scripts/build-cli-archive.ts --platform win --arch x64 --version $env:APP_VERSION --resource-monitor-dir $monitorDir --output-dir slk-nightly
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node scripts/smoke-cli-archive.ts --archive "slk-nightly/t3-${env:APP_VERSION}-win32-x64.zip" --expect-version $env:APP_VERSION
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       - name: Collect installer and update feed
         shell: bash
         env:
@@ -186,6 +203,10 @@ jobs:
           grep -Fx "sha512: $sha512" slk-nightly/nightly.yml
           mkdir -p slk-upload
           cp "slk-nightly/$installer" "slk-nightly/$installer.blockmap" slk-nightly/nightly.yml slk-upload/
+          archive="t3-${TAG#v}-win32-x64.zip"
+          test -s "slk-nightly/$archive"
+          cp "slk-nightly/$archive" slk-upload/
+          (cd slk-upload && sha256sum "$archive" > SHA256SUMS && sha256sum -c SHA256SUMS)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -237,11 +258,11 @@ jobs:
           fi
           git push --atomic origin "$commit:refs/heads/slk" "refs/tags/$TAG"
           if gh release view "$TAG" --json isDraft --jq .isDraft | grep -Fxq true; then
-            gh release upload "$TAG" --clobber slk-upload/*.exe slk-upload/*.exe.blockmap slk-upload/nightly.yml
+            gh release upload "$TAG" --clobber slk-upload/*
             gh release edit "$TAG" --draft=false
           else
             gh release create "$TAG" --verify-tag --prerelease \
               --title "SLK Code Nightly ${TAG#v}" \
               --notes "Windows x64 unsigned build. Integrates upstream $UPSTREAM_TAG at $UPSTREAM_COMMIT." \
-              slk-upload/*.exe slk-upload/*.exe.blockmap slk-upload/nightly.yml
+              slk-upload/*
           fi
