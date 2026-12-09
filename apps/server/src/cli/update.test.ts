@@ -221,7 +221,20 @@ it.layer(NodeServices.layer)("t3 update launcher", (it) => {
         launchedAs: launcher,
         baseDir: root,
         targetEntryPath: newExe,
-      });
+      }).pipe(
+        // Windows does not retain the executable mode of this simulated POSIX launcher.
+        Effect.provideService(FileSystem.FileSystem, {
+          ...fs,
+          stat: (file) =>
+            fs
+              .stat(file)
+              .pipe(
+                Effect.map((info) =>
+                  file === script ? { ...info, mode: info.mode | 0o111 } : info,
+                ),
+              ),
+        }),
+      );
 
       assert.deepStrictEqual(Option.getOrUndefined(repointed), launcher);
       for (const file of [launcher, script]) {
