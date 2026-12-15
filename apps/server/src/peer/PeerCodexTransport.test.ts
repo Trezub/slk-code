@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch -- Exercises real owned subprocesses and WebSocket/HTTP connections at the transport boundary.
+// oxlint-disable effecttsgo/global-fetch -- Exercises real owned subprocesses and WebSocket/HTTP connections at the transport boundary.
 import { WebSocket, type RawData } from "ws";
 import { describe, expect, it } from "vite-plus/test";
 import { openProviderTransport } from "./PeerCodexTransport.ts";
