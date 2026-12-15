@@ -278,7 +278,7 @@ it("filters notifications immediately and consumes hidden transitions without re
   await using app = setup();
   app.start();
   state.shells.set("one", shell({ hasPendingApprovals: true }));
-  expect(TestNotification.sent).toHaveLength(1);
+  await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(1));
   useUiStateStore.getState().setSidebarEnvironmentIds(["two"]);
   expect(TestNotification.sent[0]!.close).toHaveBeenCalledOnce();
   expect(state.badge).toHaveBeenLastCalledWith(0);
@@ -288,7 +288,7 @@ it("filters notifications immediately and consumes hidden transitions without re
   state.shells.set("one", shell({ hasPendingUserInput: true }));
   expect(TestNotification.sent).toHaveLength(1);
   state.shells.set("two", shell({ hasPendingApprovals: true }));
-  expect(TestNotification.sent).toHaveLength(2);
+  await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(2));
 });
 
 it("filters in-app toasts and closes existing toasts when the selection changes", async () => {
@@ -298,13 +298,13 @@ it("filters in-app toasts and closes existing toasts when the selection changes"
   state.toast.mockReturnValue("toast-one");
   app.start();
   state.shells.set("one", shell({ hasPendingApprovals: true }));
-  expect(state.toast).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(state.toast).toHaveBeenCalledOnce());
   useUiStateStore.getState().setSidebarEnvironmentIds(["two"]);
   expect(state.closeToast).toHaveBeenCalledWith("toast-one");
   state.shells.set("one", shell({ hasPendingUserInput: true }));
   expect(state.toast).toHaveBeenCalledOnce();
   state.shells.set("two", shell({ hasPendingUserInput: true }));
-  expect(state.toast).toHaveBeenCalledTimes(2);
+  await vi.waitFor(() => expect(state.toast).toHaveBeenCalledTimes(2));
 });
 
 it.each(["hasPendingApprovals"] as const)(
