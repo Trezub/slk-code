@@ -401,7 +401,12 @@ export function startThreadNotifications(
       unsubscribe: () => {},
       gate: createThreadNotificationGate<ThreadId>((threadId, kind) => {
         const state = entry.previous.get(threadId);
-        if (!state) return;
+        if (
+          !state ||
+          !environmentSelected(environmentId) ||
+          !inProjectScope(environmentId, state.thread)
+        )
+          return;
         void getMessages().then((m) => {
           if (watched.get(environmentId) !== entry) return;
           const current = entry.previous.get(threadId);
