@@ -16,7 +16,7 @@ Nightly builds include the public T3 Connect configuration from upstream's `.env
 
 ## Use Codex from another machine
 
-Run SLK Code on both machines and enable **Settings → Labs → Linked environments**. On the machine with your project, link the machine with your Codex account using the existing environment link flow and full access.
+Run SLK Code on both machines. On the machine with your project, link the machine with your Codex account using the existing environment link flow and full access.
 
 Accounts from full-access linked environments appear automatically in the project's provider selector as **Account · Machine**. Allow up to 15 seconds for discovery. Select that account to use its Codex subscription while files, commands, Git, and SLK tools stay with the project. The project machine needs the Codex executor binary but does not need a Codex login; SLK can acquire the binary automatically. Keep both machines online.
 
@@ -46,7 +46,7 @@ vp install
 vp run dev --home-dir .t3/slk-dev --no-seed --share
 ```
 
-This runs the complete browser client and backend from source with isolated development data, sharing the environment over your existing tailnet. Use the pairing link printed by the runner. Enable Linked environments on both machines and link them with full access. Authenticate Codex only on the provider PC, then select **Account · Machine** on the project PC. To update a checkout later, stop the dev runner, run `git pull --ff-only` and `vp install`, then start it again. For a local desktop window without tailnet sharing, use `vp run dev:desktop --home-dir .t3/slk-dev --no-seed`; the desktop development runner does not support `--share`.
+This runs the complete browser client and backend from source with isolated development data, sharing the environment over your existing tailnet. Use the pairing link printed by the runner. Link both machines with full access. Authenticate Codex only on the provider PC, then select **Account · Machine** on the project PC. To update a checkout later, stop the dev runner, run `git pull --ff-only` and `vp install`, then start it again. For a local desktop window without tailnet sharing, use `vp run dev:desktop --home-dir .t3/slk-dev --no-seed`; the desktop development runner does not support `--share`.
 
 To test an installer instead, build once on Windows with `vp run dist:desktop:win:x64` and copy the resulting installer to both PCs. This skips GitHub Actions, but still performs the local packaging work.
 
