@@ -387,7 +387,8 @@ export function startThreadNotifications(
         quiet:
           state.raw.latestRunStopRequested === true ||
           state.raw.latestRunQuiet === true ||
-          !inProjectScope(environmentId, state.thread) || !environmentSelected(environmentId),
+          !inProjectScope(environmentId, state.thread) ||
+          !environmentSelected(environmentId),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),
       });
     }

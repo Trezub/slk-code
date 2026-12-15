@@ -207,7 +207,14 @@ export function makeWireBenchmarkServicesLayer(input: WireBenchmarkServicesInput
     .map(makeBenchmarkProviderInstance);
 
   const stageRoot = Layer.mergeAll(
-    Layer.succeed(AgentAwarenessRelay.AgentAwarenessRelay, { releaseDesktop: () => Effect.void, reportDesktopActivity: () => Effect.void, publishThread: () => Effect.void, drain: Effect.void, requestCatchUp: () => Effect.void, start: () => Effect.void }),
+    Layer.succeed(AgentAwarenessRelay.AgentAwarenessRelay, {
+      releaseDesktop: Effect.fn("WireBenchmark.releaseDesktop")(function* () {}),
+      reportDesktopActivity: Effect.fn("WireBenchmark.reportDesktopActivity")(function* () {}),
+      publishThread: Effect.fn("WireBenchmark.publishThread")(function* () {}),
+      drain: Effect.void,
+      requestCatchUp: Effect.fn("WireBenchmark.requestCatchUp")(function* () {}),
+      start: Effect.fn("WireBenchmark.start")(function* () {}),
+    }),
     NodeCrypto.layer,
     FetchHttpClient.layer,
     SqlitePersistence.layerMemory,

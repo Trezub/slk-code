@@ -16,7 +16,6 @@ it.effect("allows only full-access native environment links and respects revocat
   Effect.scoped(
     Effect.gen(function* () {
       const handled = yield* Ref.make(0);
-      const closed = yield* Ref.make(0);
       const response: PeerCodexResponse = {
         sessionId: "session",
         executorUrl: "ws://127.0.0.1/executor",
@@ -26,7 +25,7 @@ it.effect("allows only full-access native environment links and respects revocat
       };
       const host = Layer.succeed(PeerCodexHost.PeerCodexHost, {
         handle: () => Ref.update(handled, (count) => count + 1).pipe(Effect.as(response)),
-        closeOwner: () => Ref.update(closed, (count) => count + 1),
+        closeOwner: () => Effect.void,
       });
       const peer = yield* servePeer(
         descriptorOf("provider", "Provider"),
@@ -79,11 +78,6 @@ it.effect("allows only full-access native environment links and respects revocat
       expect(yield* Ref.get(handled)).toBe(0);
       expect(yield* status(full.token)).toBe(200);
       expect(yield* Ref.get(handled)).toBe(1);
-      yield* peer.settings.updateSettings({ linkedEnvironmentsEnabled: false });
-      expect((yield* catalog(full.token)).status).toBe(403);
-      expect(yield* status(full.token)).toBe(403);
-      expect(yield* Ref.get(closed)).toBe(1);
-      yield* peer.settings.updateSettings({ linkedEnvironmentsEnabled: true });
       yield* peer.auth.revokeMcpClientToken(full.token);
       expect(yield* status(full.token)).toBe(401);
       expect(yield* Ref.get(handled)).toBe(1);

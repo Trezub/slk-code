@@ -20,7 +20,6 @@ it.effect("forwards a single workspace reply without waiting for another frame",
       const environmentId = EnvironmentId.make("provider-machine");
       const now = yield* DateTime.now;
       const links = PeerLinks.PeerLinks.of({
-        enabled: Effect.succeed(true),
         resolve: () =>
           Effect.succeed({
             link: {

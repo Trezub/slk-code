@@ -427,7 +427,14 @@ const makeLayerConfigSources = () => {
     Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "t3-ws-config-" })),
   );
   const platform = Layer.mergeAll(
-    Layer.succeed(AgentAwarenessRelay.AgentAwarenessRelay, { releaseDesktop: () => Effect.void, reportDesktopActivity: () => Effect.void, publishThread: () => Effect.void, drain: Effect.void, requestCatchUp: () => Effect.void, start: () => Effect.void }),
+    Layer.succeed(AgentAwarenessRelay.AgentAwarenessRelay, {
+      releaseDesktop: () => Effect.void,
+      reportDesktopActivity: () => Effect.void,
+      publishThread: () => Effect.void,
+      drain: Effect.void,
+      requestCatchUp: () => Effect.void,
+      start: () => Effect.void,
+    }),
     FeatureFlags.layer,
     McpProviderSessions.layer,
     EventLoopMonitor.layer,

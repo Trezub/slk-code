@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Pure synchronous SHA-256 gives imported accounts stable registry identities.
+// oxlint-disable effecttsgo/node-builtin-import -- Pure synchronous SHA-256 gives imported accounts stable registry identities.
 import * as NodeCrypto from "node:crypto";
 import {
   PEER_CODEX_ROUTE,
@@ -63,7 +63,7 @@ export const makeLinkedCodexDiscovery = Effect.gen(function* () {
   );
   const cached = new Map<string, ProviderInstanceConfigMap>();
   return Effect.gen(function* () {
-    if (!(yield* links.enabled)) {
+    if (links.disabled !== undefined) {
       cached.clear();
       return {} as ProviderInstanceConfigMap;
     }

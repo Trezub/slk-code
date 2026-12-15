@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- Node callback adapter owns the native process, upgraded loopback sockets and their leases.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- Node callback adapter owns the native process, upgraded loopback sockets and their leases.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeHttp from "node:http";

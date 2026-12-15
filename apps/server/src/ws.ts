@@ -2442,7 +2442,8 @@ export const layerServerConfigWsRpc = (options: {
       });
 
       return ServerConfigWsRpcGroup.of({
-        [WS_METHODS.serverReportDesktopActivity]: (input) => agentAwarenessRelay.reportDesktopActivity(desktopNotificationClient, input),
+        [WS_METHODS.serverReportDesktopActivity]: (input) =>
+          agentAwarenessRelay.reportDesktopActivity(desktopNotificationClient, input),
         [WS_METHODS.serverGetConfig]: (_input) =>
           loadServerConfig({
             usageLimitsCommand: false,

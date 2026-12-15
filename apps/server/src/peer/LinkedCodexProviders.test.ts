@@ -25,11 +25,16 @@ describe("linked Codex discovery", () => {
         const environmentId = EnvironmentId.make("peer");
         const now = yield* DateTime.now;
         let linked = true;
-        let enabled = true;
         let status = 200;
         let providers = [{ instanceId: ProviderInstanceId.make("codex"), displayName: "Personal" }];
-        const links = Layer.mock(PeerLinks.PeerLinks)({
-          enabled: Effect.sync(() => enabled),
+        const links = Layer.succeed(PeerLinks.PeerLinks, {
+          link: () => Effect.die("unused"),
+          linkUnlessLinked: () => Effect.die("unused"),
+          list: Effect.succeed([]),
+          get: () => Effect.succeedNone,
+          unlink: () => Effect.die("unused"),
+          recordOutcome: () => Effect.void,
+          recordExpiry: () => Effect.void,
           names: Effect.sync(() => (linked ? [{ environmentId, label: "PC" }] : [])),
           resolve: () =>
             Effect.succeed({
@@ -79,8 +84,6 @@ describe("linked Codex discovery", () => {
         expect(yield* discover).toEqual({});
         status = 200;
         yield* discover;
-        enabled = false;
-        expect(yield* discover).toEqual({});
       }),
   );
 

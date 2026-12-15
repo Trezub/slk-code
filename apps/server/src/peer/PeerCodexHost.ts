@@ -1,5 +1,6 @@
 import {
   CodexSettings,
+  managedCapabilityDenial,
   ProviderDriverKind,
   type PeerCodexRequest,
   type PeerCodexResponse,
@@ -46,10 +47,11 @@ const resolveLaunch = Effect.fn("PeerCodexHost.resolveLaunch")(function* (
 ) {
   const settings = yield* Settings.ServerSettingsService;
   const saved = yield* settings.getSettings;
+  if (managedCapabilityDenial(settings.managedPolicy, "linkedEnvironments") !== undefined)
+    return yield* new PeerCodexError({ reason: "disabled" });
   const entry =
     saved.providerInstances[instanceId] ??
     (instanceId === "codex" ? { driver: ProviderDriverKind.make("codex") } : undefined);
-  if (!saved.linkedEnvironmentsEnabled) return yield* new PeerCodexError({ reason: "disabled" });
   if (!entry || entry.driver !== "codex" || entry.enabled === false)
     return yield* new PeerCodexError({ reason: "invalid_provider" });
   const config = yield* decodeSettings(entry.config ?? {});
@@ -73,27 +75,30 @@ const resolveLaunch = Effect.fn("PeerCodexHost.resolveLaunch")(function* (
     variables,
     yield* HostProcess.Environment,
   );
-  const effective =
-    config.setupMode === "managed"
-      ? yield* makeCodexManagedRuntime({ instanceId, enabled: true, config, environment }).pipe(
-          Effect.flatMap((runtime) => runtime.auth.controller.withAccess!(runtime.resolve)),
-        )
-      : yield* Effect.gen(function* () {
-          const home = yield* HostProcess.HomeDirectory;
-          const layout = yield* resolveCodexHomeLayout(config);
-          yield* materializeCodexShadowHome(layout);
-          return {
-            config: {
-              ...config,
-              binaryPath: expandHomePath(config.binaryPath, home),
-              launchArgs: codexHomeLaunchArgs(yield* Path.Path, layout, config.launchArgs),
-            },
-            environment: {
-              ...environment,
-              ...(layout.effectiveHomePath ? { CODEX_HOME: layout.effectiveHomePath } : {}),
-            },
-          };
-        });
+  let effective;
+  if (config.setupMode === "managed") {
+    effective = yield* makeCodexManagedRuntime({
+      instanceId,
+      enabled: true,
+      config,
+      environment,
+    }).pipe(Effect.flatMap((runtime) => runtime.auth.controller.withAccess!(runtime.resolve)));
+  } else {
+    const home = yield* HostProcess.HomeDirectory;
+    const layout = yield* resolveCodexHomeLayout(config);
+    yield* materializeCodexShadowHome(layout);
+    effective = {
+      config: {
+        ...config,
+        binaryPath: expandHomePath(config.binaryPath, home),
+        launchArgs: codexHomeLaunchArgs(yield* Path.Path, layout, config.launchArgs),
+      },
+      environment: {
+        ...environment,
+        ...(layout.effectiveHomePath ? { CODEX_HOME: layout.effectiveHomePath } : {}),
+      },
+    };
+  }
   const invocation = yield* resolveSpawnCommand(
     effective.config.binaryPath || "codex",
     codexAppServerArgs(effective.config.launchArgs),

@@ -1,4 +1,4 @@
-import { PEER_CODEX_ROUTE, PeerCodexRequest } from "@t3tools/contracts";
+import { managedCapabilityDenial, PEER_CODEX_ROUTE, PeerCodexRequest } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -32,8 +32,9 @@ export const layer = Layer.unwrap(
         if (caller._tag === "None") return refusal(401, "unauthorized");
         if (!caller.value.peerLink || caller.value.access !== "full-access")
           return refusal(403, "full_access_link_required");
+        if (managedCapabilityDenial(settings.managedPolicy, "linkedEnvironments") !== undefined)
+          return refusal(403, "linked_environments_off");
         const saved = yield* settings.getSettings;
-        if (!saved.linkedEnvironmentsEnabled) return refusal(403, "linked_environments_off");
         return HttpServerResponse.jsonUnsafe(localCodexProviders(saved), {
           headers: { "cache-control": "no-store" },
         });
@@ -52,7 +53,7 @@ export const layer = Layer.unwrap(
           const caller = authenticated.value;
           if (!caller.peerLink || caller.access !== "full-access")
             return refusal(403, "full_access_link_required");
-          if (!(yield* settings.getSettings).linkedEnvironmentsEnabled) {
+          if (managedCapabilityDenial(settings.managedPolicy, "linkedEnvironments") !== undefined) {
             yield* host.closeOwner(caller.sessionId);
             return refusal(403, "linked_environments_off");
           }

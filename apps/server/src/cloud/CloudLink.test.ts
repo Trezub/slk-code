@@ -63,6 +63,8 @@ const layerUnusedAgentAwarenessRelay = Layer.succeed(
   AgentAwarenessRelay.AgentAwarenessRelay,
   AgentAwarenessRelay.AgentAwarenessRelay.of({
     publishThread: () => Effect.void,
+    reportDesktopActivity: () => Effect.void,
+    releaseDesktop: () => Effect.void,
     drain: Effect.void,
     requestCatchUp: () => Effect.void,
     start: () => Effect.void,

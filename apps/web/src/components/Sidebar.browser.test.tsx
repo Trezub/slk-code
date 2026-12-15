@@ -7,6 +7,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
+import {
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
@@ -14,6 +15,7 @@ import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection
 import * as ThreadUndo from "@t3tools/client-runtime/state/thread-undo";
 import * as shelfHooks from "../state/olderSettledShelf";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import {
   DEFAULT_CLIENT_SETTINGS,
   EnvironmentId,
   IssueTrackerKind,
@@ -39,12 +41,14 @@ import { useNowMinute } from "../hooks/useNowMinute";
 import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { I18nProvider } from "../i18n/I18nProvider";
+import {
   readEnvironmentServerConfigLoaded,
   readThreadShell,
   useProjects,
   useQuietThreadShells,
   useServerConfigs,
 } from "../state/entities";
+import {
   useConnectedEnvironmentIds,
   usePrimaryEnvironmentId,
   useEnvironmentIdentities,

@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off -- Serialized browser functions run without an Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- Serialized browser functions run without an Effect runtime.
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Electron from "electron";
