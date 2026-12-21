@@ -2107,11 +2107,15 @@ export const resolveProjectProviderInstanceEnabled = (
       ? undefined
       : settings.projectSettingsOverrides[projectId]?.providerInstances?.[instanceId]?.enabled;
   if (override !== undefined) return override;
+  if (instanceId.startsWith("linked_codex_") && runtimeEnabled !== undefined) {
+    return (
+      runtimeEnabled &&
+      (instanceConfig === undefined || resolveProviderInstanceEnabled(instanceConfig))
+    );
+  }
   return instanceConfig !== undefined
     ? resolveProviderInstanceEnabled(instanceConfig)
-    : instanceId.startsWith("linked_codex_") && runtimeEnabled !== undefined
-      ? runtimeEnabled
-      : isUnconfiguredDefaultInstanceEnabled(instanceId);
+    : isUnconfiguredDefaultInstanceEnabled(instanceId);
 };
 
 /**
@@ -2146,7 +2150,12 @@ export const resolveReportedProviderEnabled = (
   provider: ReportedProvider,
 ): boolean => {
   if (!reportedLegacyGrokStillRuns(provider)) {
-    return resolveProjectProviderInstanceEnabled(settings, projectId, provider.instanceId);
+    return resolveProjectProviderInstanceEnabled(
+      settings,
+      projectId,
+      provider.instanceId,
+      provider.enabled,
+    );
   }
   const override =
     projectId === null

@@ -70,6 +70,7 @@ const makeTestLayer = (
   wrapProjectionStore?: (
     store: ProjectionStore.ProjectionStoreV2Shape,
   ) => ProjectionStore.ProjectionStoreV2Shape,
+  testAdapter = adapter,
 ) =>
   Layer.mergeAll(
     layerDatabase,
@@ -77,7 +78,7 @@ const makeTestLayer = (
     EffectOutbox.layer.pipe(Layer.provide(layerDatabase)),
     ProviderReplayHarness.layerWithRegistry(
       { name: "control-reads" },
-      ProviderAdapterRegistry.layerFromAdapters([adapter]),
+      ProviderAdapterRegistry.layerFromAdapters([testAdapter]),
       {
         databaseLayer: layerDatabase,
         runEffectWorker: false,
@@ -689,10 +690,12 @@ it.effect("mark unread leaves a future snooze untouched", () =>
   }).pipe(Effect.provide(layerTest)),
 );
 
-it.effect(
-  "dispatches metadata, queue resume and request controls without hydrating unrelated history",
-  () =>
+it.effect.each(["codex", "linked_codex_runtime"] as const)(
+  "dispatches metadata, queue resume and request controls without hydrating unrelated history (%s)",
+  (providerId) =>
     Effect.gen(function* () {
+      const instanceId = ProviderInstanceId.make(providerId);
+      const modelSelection = { instanceId, model: "gpt-5.1-codex" };
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const projections = yield* ProjectionStore.ProjectionStoreV2;
       const sql = yield* SqlClient.SqlClient;
@@ -1024,7 +1027,11 @@ it.effect(
         threadId,
       });
       assert.isNotNull((yield* projections.getThread(threadId)).deletedAt);
-    }).pipe(Effect.provide(layerTest)),
+    }).pipe(
+      Effect.provide(
+        makeTestLayer(undefined, { ...adapter, instanceId: ProviderInstanceId.make(providerId) }),
+      ),
+    ),
 );
 
 it.effect("implements a proposed plan that the command projection leaves out", () =>

@@ -28,6 +28,38 @@ function settingsWith(overrides: Partial<ServerSettings>): ServerSettings {
 }
 
 describe("deriveProviderInstanceConfigMap", () => {
+  it("keeps linked routing authoritative and never turns an absent shared account into a local provider", () => {
+    const linkedId = ProviderInstanceId.make("linked_codex_test");
+    const remote = {
+      driver: ProviderDriverKind.make("codex"),
+      displayName: "Work · Handheld",
+      config: { remoteEnvironmentId: "handheld", remoteInstanceId: "work" },
+    };
+    const settings = settingsWith({
+      providerInstances: {
+        [linkedId]: {
+          driver: ProviderDriverKind.make("codex"),
+          displayName: "My handheld",
+          accentColor: "#22c55e",
+          config: { homePath: "/wrong-local-account" },
+        },
+      },
+    });
+    expect(deriveProviderInstanceConfigMap(settings, { [linkedId]: remote })[linkedId]).toEqual({
+      ...remote,
+      displayName: "My handheld",
+      accentColor: "#22c55e",
+    });
+    expect(remote.displayName).toBe("Work · Handheld");
+    expect(deriveProviderInstanceConfigMap(settings)[linkedId]).toBeUndefined();
+    expect(
+      deriveProviderInstanceConfigMap(
+        settingsWith({ providerInstances: { [linkedId]: { driver: remote.driver } } }),
+        { [linkedId]: remote },
+      )[linkedId],
+    ).toEqual(remote);
+  });
+
   it("turns a machine-disabled instance on when a project enables it", () => {
     const settings = settingsWith({
       providerInstances: {

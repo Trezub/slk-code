@@ -105,6 +105,11 @@ describe("linked Codex discovery", () => {
           driver: ProviderDriverKind.make("codex"),
           config: { remoteEnvironmentId: "other" },
         },
+        [ProviderInstanceId.make("linked_codex_customized")]: {
+          driver: ProviderDriverKind.make("codex"),
+          displayName: "My handheld",
+          accentColor: "#22c55e",
+        },
         [ProviderInstanceId.make("claude")]: { driver: ProviderDriverKind.make("claudeCode") },
       },
     });

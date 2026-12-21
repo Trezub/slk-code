@@ -40,6 +40,7 @@ import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { PaceIcon, ResetCreditDialog, barColor, usePaceMark, useResetCredit } from "./UsageLimits";
+import { UsageAccountGroup } from "./UsageAccountGroup";
 import {
   collectExternalUsageLinks,
   collectLimitNotices,
@@ -756,17 +757,19 @@ function PoolSection({
   pool,
   now,
   links,
+  compact,
 }: {
   readonly pool: LimitPool;
   readonly now: number;
   readonly links: readonly ExternalUsageLink[];
+  readonly compact: boolean;
 }) {
   const color = barColor(pool.driver);
   const label = providerClients.get(pool.driver)?.label ?? String(pool.driver);
   const windows = displayLimitWindows(pool);
   const m = useMessages();
   return (
-    <section className="flex flex-col gap-3">
+    <section className="@container/quota flex flex-col gap-3">
       <div className="flex items-center gap-1">
         <h2 className="flex items-center gap-2 text-sm font-medium text-foreground">
           <ProviderInstanceIcon
@@ -782,20 +785,24 @@ function PoolSection({
           <ExternalUsageInfo key={`${link.driver}:${link.url}`} link={link} />
         ))}
       </div>
-      {windows.map((window) => {
-        const details =
-          pool.driver === "cursor" ? cursorUsageWindowDetails(window.id, pool, m) : undefined;
-        return (
-          <PoolWindowCard
-            key={`${window.kind}:${window.id}`}
-            pool={window}
-            color={color}
-            now={now}
-            label={details?.label}
-            description={details?.description}
-          />
-        );
-      })}
+      {compact && pool.driver === "codex" ? (
+        <UsageAccountGroup pool={pool} now={now} />
+      ) : (
+        windows.map((window) => {
+          const details =
+            pool.driver === "cursor" ? cursorUsageWindowDetails(window.id, pool, m) : undefined;
+          return (
+            <PoolWindowCard
+              key={`${window.kind}:${window.id}`}
+              pool={window}
+              color={color}
+              now={now}
+              label={details?.label}
+              description={details?.description}
+            />
+          );
+        })
+      )}
     </section>
   );
 }
@@ -803,9 +810,11 @@ function PoolSection({
 export function UsageLimitsPooled({
   presentations,
   now,
+  compact = false,
 }: {
   readonly presentations: Parameters<typeof collectLimitAccounts>[0];
   readonly now: number;
+  readonly compact?: boolean;
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const gt = useGT();
@@ -835,6 +844,7 @@ export function UsageLimitsPooled({
             <PoolSection
               pool={pool}
               now={now}
+              compact={compact}
               links={externalLinks.filter((link) => link.driver === pool.driver)}
             />
           </Fragment>

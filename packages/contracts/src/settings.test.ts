@@ -274,6 +274,49 @@ describe("ServerSettings project overrides across versions", () => {
 });
 
 describe("resolveReportedProviderEnabled", () => {
+  it("keeps discovered shared providers selectable while honoring project disablement", () => {
+    const instanceId = ProviderInstanceId.make("linked_codex_runtime");
+    const projectId = ProjectId.make("shared-project");
+    const provider = {
+      instanceId,
+      driver: "codex",
+      enabled: true,
+      installed: true,
+      auth: { status: "authenticated" },
+    };
+    expect(resolveReportedProviderEnabled(DEFAULT_SERVER_SETTINGS, projectId, provider)).toBe(true);
+    expect(
+      resolveReportedProviderEnabled(DEFAULT_SERVER_SETTINGS, projectId, {
+        ...provider,
+        enabled: false,
+      }),
+    ).toBe(false);
+    expect(
+      resolveReportedProviderEnabled(
+        {
+          ...DEFAULT_SERVER_SETTINGS,
+          providerInstances: {
+            [instanceId]: { driver: ProviderDriverKind.make("codex"), displayName: "My handheld" },
+          },
+        },
+        projectId,
+        { ...provider, enabled: false },
+      ),
+    ).toBe(false);
+    expect(
+      resolveReportedProviderEnabled(
+        {
+          ...DEFAULT_SERVER_SETTINGS,
+          projectSettingsOverrides: {
+            [projectId]: { providerInstances: { [instanceId]: { enabled: false } } },
+          },
+        },
+        projectId,
+        provider,
+      ),
+    ).toBe(false);
+  });
+
   const instanceId = ProviderInstanceId.make("grok");
   const projectId = ProjectId.make("project-a");
   const grok = { driver: ProviderDriverKind.make("grok"), enabled: true };

@@ -58,8 +58,21 @@ type ProviderInstanceRegistryHydrationEnv =
 
 export const deriveProviderInstanceConfigMap = (
   settings: ServerSettings,
+  linked: ProviderInstanceConfigMap = {},
 ): ProviderInstanceConfigMap => {
-  const merged: Record<string, ProviderInstanceConfig> = { ...settings.providerInstances };
+  const merged: Record<string, ProviderInstanceConfig> = {};
+  for (const [id, instance] of Object.entries(settings.providerInstances)) {
+    if (!id.startsWith("linked_codex_")) merged[id] = instance;
+  }
+  for (const [id, instance] of Object.entries(linked)) {
+    const appearance = settings.providerInstances[ProviderInstanceId.make(id)];
+    // Saved appearance must never replace discovery's routing or revive an unlinked account.
+    merged[id] = {
+      ...instance,
+      ...(appearance?.displayName ? { displayName: appearance.displayName } : {}),
+      ...(appearance?.accentColor ? { accentColor: appearance.accentColor } : {}),
+    };
+  }
 
   for (const driver of BUILT_IN_DRIVERS) {
     if (driver.metadata.hasDefaultInstance === false) continue;
@@ -170,10 +183,7 @@ export const layerSettingsWatcher = (
                 const linked = discover
                   ? yield* discover.pipe(Effect.orElseSucceed(() => ({})))
                   : {};
-                yield* mutator.reconcile({
-                  ...linked,
-                  ...deriveProviderInstanceConfigMap(current),
-                });
+                yield* mutator.reconcile(deriveProviderInstanceConfigMap(current, linked));
                 // Reconcile leaves instances parked on an unreadable secret alone,
                 // and a corrected secret provider is what can make them readable.
                 const next = vaultConfigs(current);

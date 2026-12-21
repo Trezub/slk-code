@@ -249,7 +249,7 @@ async function setup() {
 }
 
 describe("EnvironmentProviderSettings routing", () => {
-  it("lists discovered linked accounts without local settings or local setup controls", async () => {
+  it("customizes discovered accounts on the receiving environment without exposing remote setup", async () => {
     await setup();
     await setProviders([
       {
@@ -263,7 +263,7 @@ describe("EnvironmentProviderSettings routing", () => {
     await expect
       .element(
         page.getByText(
-          "This account is discovered from a linked environment. Select it in a thread to use it. Manage its login and setup on the provider machine.",
+          "Name and color are saved on Remote device. The original account on the provider machine stays unchanged.",
         ),
       )
       .toBeVisible();
@@ -271,6 +271,18 @@ describe("EnvironmentProviderSettings routing", () => {
       .element(page.getByRole("button", { name: "Sign in with ChatGPT" }))
       .not.toBeInTheDocument();
     expect(state.mutateProviderInstance).not.toHaveBeenCalled();
+    const name = page.getByRole("textbox", { name: "Display name" });
+    await userEvent.fill(name, "Handheld pessoal");
+    await userEvent.keyboard("{Enter}");
+    expect(state.mutateProviderInstance).toHaveBeenCalledWith(
+      {
+        operation: "upsert",
+        instanceId: "linked_codex_remote",
+        instance: { driver: "codex", displayName: "Handheld pessoal" },
+      },
+      {},
+    );
+    expect(state.mutationEnvironmentIds).toContain(environmentId);
   });
   it("does not substitute another account when the requested instance was removed", async () => {
     await setup();

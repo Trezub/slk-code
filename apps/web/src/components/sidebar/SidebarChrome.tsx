@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
@@ -46,6 +46,8 @@ import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUp
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { useQuotaPreferences } from "../usage/quotaPreferences";
+import { SidebarQuotaStrip } from "../usage/QuotaPeek";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -213,10 +215,12 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
 }
 
 function SidebarUtilityItem({
+  onReveal,
   icon,
   label,
   onClick,
 }: {
+  onReveal?: (() => void) | undefined;
   icon: ReactNode;
   label: string;
   onClick: () => void;
@@ -225,17 +229,28 @@ function SidebarUtilityItem({
     <SidebarMenuItem className="shrink-0">
       <SharedTooltipTrigger
         render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
+          <SidebarMenuButton
+            onMouseEnter={onReveal}
+            onFocus={onReveal}
+            aria-label={label}
+            onClick={onClick}
+            size="icon"
+          >
             {icon}
           </SidebarMenuButton>
         }
+        disabled={!!onReveal}
         label={label}
       />
     </SidebarMenuItem>
   );
 }
 
-const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+const SidebarUtilityMenu = memo(function SidebarUtilityMenu({
+  onReveal,
+}: {
+  onReveal: (() => void) | undefined;
+}) {
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
   const gt = useGT();
@@ -327,6 +342,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             <SidebarUtilityItem
               icon={<ChartNoAxesColumnIcon />}
               label={gt`Usage`}
+              onReveal={onReveal}
               onClick={handleUsageClick}
             />
           ) : null}
@@ -344,15 +360,26 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
 }: {
   isElectron: boolean;
 }) {
+  const [preferences] = useQuotaPreferences();
+  const [revealed, setRevealed] = useState(false);
+  const hover = preferences.sidebar === "hover";
+  const show = hover ? revealed : preferences.sidebar !== "hidden";
   return (
-    <SidebarFooter className="@container">
+    <SidebarFooter
+      className="@container"
+      onMouseLeave={() => setRevealed(false)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setRevealed(false);
+      }}
+    >
+      {show ? <SidebarQuotaStrip /> : null}
       {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
       <div className={cn(isElectron && "drag-region")}>
-        <SidebarUtilityMenu />
+        <SidebarUtilityMenu onReveal={hover ? () => setRevealed(true) : undefined} />
       </div>
     </SidebarFooter>
   );

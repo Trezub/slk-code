@@ -13664,11 +13664,21 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         yield* refuseMovedThread(command, thread.handoff);
         if (runs.length === 0) answerModel = command.modelSelection;
         const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
+        const answerInstanceId = answerModel?.instanceId ?? thread.providerInstanceId;
+        const runtimeEnabled = answerInstanceId.startsWith("linked_codex_")
+          ? providerAdapters.getMetadata
+            ? yield* providerAdapters.getMetadata(answerInstanceId).pipe(
+                Effect.map((metadata) => metadata.enabled),
+                Effect.orElseSucceed(() => false),
+              )
+            : (yield* providerAdapters.list()).includes(answerInstanceId)
+          : undefined;
         if (
           !resolveProjectProviderInstanceEnabled(
             settings,
             thread.projectId,
-            answerModel?.instanceId ?? thread.providerInstanceId,
+            answerInstanceId,
+            runtimeEnabled,
           )
         ) {
           return yield* new OrchestratorDispatchError({

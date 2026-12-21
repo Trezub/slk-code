@@ -24,6 +24,7 @@ export function localCodexProviders(settings: ServerSettings): typeof PeerCodexP
   };
   return {
     providers: Object.entries(entries).flatMap(([id, entry]) => {
+      if (id.startsWith("linked_codex_")) return [];
       if (entry.driver !== "codex" || !resolveProviderInstanceEnabled(entry)) return [];
       const config = entry.config as { remoteEnvironmentId?: string } | undefined;
       if (config?.remoteEnvironmentId?.trim()) return [];

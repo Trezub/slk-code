@@ -21,6 +21,7 @@ import {
 } from "@t3tools/contracts";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
 import { cn } from "~/lib/utils";
+import { ComposerQuotaPeek } from "../usage/QuotaPeek";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -221,7 +222,20 @@ export function ComposerControlsBar(props: {
         MODEL_TRIGGER_STATES,
         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
       )}
-      triggerSuffix={effort.suffix}
+      triggerSuffix={
+        !multipleModelSelections ? (
+          <>
+            {effort.suffix}
+            <ComposerQuotaPeek
+              environmentId={environmentId}
+              instanceId={selectedInstanceId}
+              model={selectedModel}
+            />
+          </>
+        ) : (
+          effort.suffix
+        )
+      }
       triggerDetail={effort.detail}
       triggerShortcuts={
         pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"

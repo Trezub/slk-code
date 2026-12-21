@@ -41,6 +41,9 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { UsageLimitsPooled } from "./UsageLimitsPooled";
+import { QuotaViewControls } from "./QuotaViewControls";
+import { useQuotaPreferences } from "./quotaPreferences";
+import { withQuotaDemo } from "./quotaDemo";
 import { formatResetsIn, resetCreditChoices } from "@t3tools/shared/usageLimitsCopy";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -404,6 +407,7 @@ export function UsageLimitsSection({
   readonly now: number;
 }) {
   const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
+  const [quotaPreferences] = useQuotaPreferences();
   const hiddenDrivers = new Set<ServerProvider["driver"]>(
     [...hiddenProviders].map((provider) => PROVIDER_PRESENTATION[provider].driverKind),
   );
@@ -433,5 +437,14 @@ export function UsageLimitsSection({
       ];
     }),
   );
-  return <UsageLimitsPooled presentations={selected} now={now} />;
+  return (
+    <div>
+      <QuotaViewControls />
+      <UsageLimitsPooled
+        presentations={withQuotaDemo(selected, quotaPreferences.demoAccounts, now)}
+        now={now}
+        compact
+      />
+    </div>
+  );
 }

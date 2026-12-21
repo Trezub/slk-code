@@ -2,6 +2,15 @@ import { Toolbar } from "@base-ui/react/toolbar";
 import { type ProviderInstanceId } from "@t3tools/contracts";
 import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { msg, T, useMessages } from "gt-react";
+import { useQuotaPreferences } from "../usage/quotaPreferences";
+import { withQuotaDemo } from "../usage/quotaDemo";
+import {
+  collectLimitAccounts,
+  remainingPercent,
+  planUsageWindows,
+} from "@t3tools/shared/usageLimits";
+import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
+import { useGT } from "gt-react";
 import { PlusIcon, StarIcon } from "lucide-react";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -50,6 +59,9 @@ const RAIL_BUTTON_CLASS_NAME =
   "relative isolate flex w-full cursor-pointer aspect-square items-center justify-center rounded-md transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:outline-none";
 
 const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
+  quota: number | undefined;
+  demo: boolean;
+  quotaColor: string | undefined;
   entry: ProviderInstanceEntry;
   instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
   badgeText: string | undefined;
@@ -62,6 +74,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
   setHoveredInstanceId: Dispatch<SetStateAction<ProviderInstanceId | null>>;
 }) {
+  const gt = useGT();
   const isUnavailable = !isProviderInstancePickerReady(props.entry);
   const isContextDisabled = props.disabledInstanceIds?.has(props.entry.instanceId) ?? false;
   const unavailableSelectionIsReachable =
@@ -108,7 +121,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
         acpRegistryIconUrl={props.entry.acpRegistryIconUrl}
         showBadge={showInstanceBadge}
         badgeText={props.badgeText}
-        className="size-6 z-30"
+        className={cn("size-6 z-30", props.quota !== undefined && "-translate-y-0.5")}
         iconClassName="size-5"
         indicatorBackground={
           props.hovered && !isDisabled
@@ -118,6 +131,18 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
               : "color-mix(in oklab, var(--muted) 30%, transparent)"
         }
       />
+      {props.quota !== undefined ? (
+        <span className="pointer-events-none absolute inset-x-1 bottom-0 h-0.5 overflow-hidden rounded-full bg-foreground/15">
+          <span
+            className="block h-full rounded-full"
+            style={{
+              width: `${props.quota}%`,
+              backgroundColor:
+                normalizeProviderAccentColor(props.quotaColor) ?? "var(--muted-foreground)",
+            }}
+          />
+        </span>
+      ) : null}
     </Toolbar.Button>
   );
 
@@ -133,6 +158,11 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
           align="center"
         >
           {tooltip}
+          {props.quota !== undefined ? (
+            <div>
+              {props.demo ? gt`Demo data` : gt`Session`} · {gt`${{ remaining: props.quota }}% left`}
+            </div>
+          ) : null}
         </TooltipPopup>
       </Tooltip>
     </div>
@@ -154,6 +184,13 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
   onAddProvider?: () => void;
 }) {
   const m = useMessages();
+  const [preferences] = useQuotaPreferences();
+  const [now] = useState(() => Date.now());
+  const showQuota = preferences.picker;
+  const demoAccounts =
+    showQuota && preferences.demoAccounts > 0
+      ? collectLimitAccounts(withQuotaDemo(new Map(), preferences.demoAccounts, now))
+      : null;
   const showFavorites = props.showFavorites ?? true;
   const [hoveredInstanceId, setHoveredInstanceId] = useState<ProviderInstanceId | null>(null);
   const sidebarContentRef = useRef<HTMLDivElement>(null);
@@ -233,22 +270,34 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
             </>
           ) : null}
 
-          {props.instanceEntries.map((entry) => (
-            <ModelPickerSidebarItem
-              key={entry.instanceId}
-              entry={entry}
-              instanceEntries={props.instanceEntries}
-              badgeText={props.badgeTextByInstanceId.get(entry.instanceId)}
-              selected={props.selectedInstanceId === entry.instanceId}
-              hovered={hoveredInstanceId === entry.instanceId}
-              disabledInstanceIds={props.disabledInstanceIds}
-              selectableUnavailableInstanceIds={props.selectableUnavailableInstanceIds}
-              getDisabledInstanceTooltip={props.getDisabledInstanceTooltip}
-              messageResolver={m}
-              onSelectInstance={props.onSelectInstance}
-              setHoveredInstanceId={setHoveredInstanceId}
-            />
-          ))}
+          {props.instanceEntries.map((entry, index) => {
+            const windows = demoAccounts
+              ? demoAccounts[index]?.limits.windows
+              : entry.snapshot.usageLimits?.windows;
+            const session =
+              showQuota && windows
+                ? planUsageWindows(entry.driverKind, windows).find((w) => w.kind === "session")
+                : undefined;
+            return (
+              <ModelPickerSidebarItem
+                key={entry.instanceId}
+                quota={session ? remainingPercent(session) : undefined}
+                quotaColor={demoAccounts?.[index]?.accentColor ?? entry.accentColor}
+                demo={Boolean(demoAccounts)}
+                entry={entry}
+                instanceEntries={props.instanceEntries}
+                badgeText={props.badgeTextByInstanceId.get(entry.instanceId)}
+                selected={props.selectedInstanceId === entry.instanceId}
+                hovered={hoveredInstanceId === entry.instanceId}
+                disabledInstanceIds={props.disabledInstanceIds}
+                selectableUnavailableInstanceIds={props.selectableUnavailableInstanceIds}
+                getDisabledInstanceTooltip={props.getDisabledInstanceTooltip}
+                messageResolver={m}
+                onSelectInstance={props.onSelectInstance}
+                setHoveredInstanceId={setHoveredInstanceId}
+              />
+            );
+          })}
         </div>
       </div>
       {props.onAddProvider ? (

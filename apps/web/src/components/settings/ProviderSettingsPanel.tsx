@@ -111,6 +111,8 @@ import { ProviderSetupSection, readAntigravityAuthMethod } from "./ProviderSetup
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
 import { RemoteCodexProviderSection } from "./RemoteCodexProviderSection";
+import { LinkedProviderAppearance } from "./LinkedProviderAppearance";
+import { sharedProviderDemo } from "./sharedProviderDemo";
 import { readCodexSetupMode } from "./CodexSetupSection.logic";
 import { getProviderReinstallCommand } from "./providerStatus";
 import { providerClients } from "./providerDriverMeta";
@@ -595,7 +597,12 @@ export function EnvironmentProviderSettings({
   const updateModelPreferences = useUpdateEnvironmentModelPreferences(environmentId);
   const toggleModelFavorite = useToggleEnvironmentModelFavorite(environmentId);
   const persistProviderInstance = usePersistEnvironmentProviderInstanceMutation(environmentId);
-  const serverProviders = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
+  const liveServerProviders = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
+  const showSharedProviderDemo =
+    import.meta.env.DEV && new URLSearchParams(window.location.search).has("sharedProvidersDemo");
+  const serverProviders = showSharedProviderDemo
+    ? [...liveServerProviders, ...sharedProviderDemo()]
+    : liveServerProviders;
   // Hide overrides on older servers that silently ignore providerInstances patches.
   const supportsProjectProviderOverrides = useAtomValue(
     serverEnvironment.configValueAtom(environmentId),
@@ -764,6 +771,7 @@ export function EnvironmentProviderSettings({
     Array<[ProviderInstanceId, ProviderInstanceConfig]>
   >();
   for (const [rawId, instance] of Object.entries(settings.providerInstances ?? {})) {
+    if (rawId.startsWith("linked_codex_")) continue;
     const driver = instance.driver;
     const list = instancesByDriver.get(driver) ?? [];
     list.push([rawId as ProviderInstanceId, instance]);
@@ -835,7 +843,9 @@ export function EnvironmentProviderSettings({
       explicitInstance: {
         driver: provider.driver,
         displayName: provider.displayName,
+        accentColor: provider.accentColor,
         enabled: true,
+        ...settings.providerInstances[provider.instanceId],
       },
       isDefault: false,
       discovered: true,
@@ -1022,12 +1032,17 @@ export function EnvironmentProviderSettings({
   const representativeProjectId = projectIds[0];
   const renderProviderInstance = (row: InstanceRow, mode: "list" | "editor") => {
     if (row.discovered && mode === "editor") {
+      const provider = serverProviders.find((entry) => entry.instanceId === row.instanceId);
+      if (!provider) return null;
       return (
-        <SettingsSection title={row.explicitInstance?.displayName ?? "Codex"}>
-          <p className="px-4 text-sm text-muted-foreground">
-            {gt`This account is discovered from a linked environment. Select it in a thread to use it. Manage its login and setup on the provider machine.`}
-          </p>
-        </SettingsSection>
+        <LinkedProviderAppearance
+          key={row.instanceId}
+          provider={provider}
+          appearance={settings.providerInstances[row.instanceId]}
+          environmentLabel={environmentLabel}
+          readOnly={readOnly || !canManageProviders}
+          onChange={(next) => persistInstance(row.instanceId, next)}
+        />
       );
     }
     const showProjectOverride =
@@ -1144,6 +1159,11 @@ export function EnvironmentProviderSettings({
             />
           </SettingsGroup>
         ) : null}
+        {showSharedProviderDemo ? (
+          <p role="status" className="px-4 text-sm text-muted-foreground">
+            <T>Demo shared providers. These examples do not connect to another machine.</T>
+          </p>
+        ) : null}
         <SettingsGroup
           divided={false}
           className={cn(
@@ -1158,7 +1178,19 @@ export function EnvironmentProviderSettings({
               className="@min-[48rem]/providers:min-h-0 @min-[48rem]/providers:flex-1"
             >
               <div className="divide-y divide-border/50">
-                {rows.map((row) => renderProviderInstance(row, "list"))}
+                {rows
+                  .filter((row) => !row.discovered)
+                  .map((row) => renderProviderInstance(row, "list"))}
+                {rows.some((row) => row.discovered) ? (
+                  <>
+                    <div className="border-t border-border bg-muted/20 px-4 py-2 text-xs font-medium text-muted-foreground">
+                      <T>Shared providers</T>
+                    </div>
+                    {rows
+                      .filter((row) => row.discovered)
+                      .map((row) => renderProviderInstance(row, "list"))}
+                  </>
+                ) : null}
                 {canAddProvider ? (
                   <button
                     type="button"
