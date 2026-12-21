@@ -7377,9 +7377,7 @@
   "809d74fd98dd8b0f": "Fazer checkout do branch de feature e continuar",
   "cfb1a85746fe42a4": "Dando estrela…",
   "567b7f461cf778d0": "Obrigado pela estrela!",
-  "db949852ac5b4c41": "Isso ajuda muito o T3 Code a crescer.",
   "3c5be802ccc64b05": "Abrir o GitHub",
-  "dd3a8796f47ecdb8": "Está gostando do T3 Code?",
   "99020a2649fd8ba8": "Dê uma estrela no GitHub para nos contar!",
   "0bd1b8f50cb4b363": "Dar estrela no GitHub",
   "a9c009ddc444e832": "Dispensar",
@@ -7387,7 +7385,6 @@
   "ae659281075cedc6": "Nenhum computador conectado",
   "3ad17519c118edf8": "Ligue-o novamente ou conecte outro computador.",
   "1fa714c0c7855545": "Seus agentes rodam no seu computador.",
-  "5ba39b13f1bfe4f5": "Seus agentes rodam no seu computador. Inicie o T3 Code nele primeiro.",
   "0e2f68b7c6915c72": "Abrir Ambientes",
   "6b4bbecf3df324fa": "Tentar entrar novamente",
   "83be7aade7ff6360": "Conectado",
@@ -8597,9 +8594,6 @@
   "d8b012879dd4aea8": ["Imagem anexada, ", ["name"], ", ", ["size"]],
   "c8cd74c7315ff2e9": ["Contexto indisponível, ", ["label"]],
   "37f1cbba3275d771": "Esta instalação usa a arquitetura correta.",
-  "0a9ab095e055f9f1": "Este Mac tem Apple Silicon, mas o T3 Code ainda está rodando a versão Intel pelo Rosetta. Baixe a atualização disponível para mudar para a versão nativa para Apple Silicon.",
-  "f7fa423b8e364a86": "Este Mac tem Apple Silicon, mas o T3 Code ainda está rodando a versão Intel pelo Rosetta. Reinicie para instalar a versão para Apple Silicon baixada.",
-  "8f474b265b1c1c18": "Este Mac tem Apple Silicon, mas o T3 Code ainda está rodando a versão Intel pelo Rosetta. A próxima atualização do app vai substituí-la pela versão nativa para Apple Silicon.",
   "58403ab5a809153d": [
     "A atualização ",
     ["version"],
@@ -8624,12 +8618,6 @@
   "da7dbb06eb0521bc": "Atualizado",
   "1d45e88138b4a837": "Atualização pronta para baixar",
   "f44a122983fb1952": "Atualização pronta para instalar",
-  "3ac5c5f3a546423a": [
-    "Instalar a atualização ",
-    ["version"],
-    " e reiniciar o T3 Code?\n\nAs tarefas em execução serão interrompidas. Verifique se está tudo pronto antes de continuar."
-  ],
-  "3675d866837f3ca0": "Instalar a atualização e reiniciar o T3 Code?\n\nAs tarefas em execução serão interrompidas. Verifique se está tudo pronto antes de continuar.",
   "592fa6b64e637926": "Atualizações automáticas não estão disponíveis nesta versão.",
   "21f3082feec7a4a3": "Atualizações indisponíveis",
   "785d723afe13e35d": "Verificar atualizações",
@@ -16355,19 +16343,6 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Não foi possível instalar o t3",
-  "53d25c6a8148e181": "Não foi possível remover o t3",
-  "c5e4d388ae5d901d": "Não foi possível adicionar o t3 ao PATH",
-  "c194e14b8355cfd1": [
-    "Outro t3 em ",
-    ["path"],
-    " roda primeiro em um novo terminal. Remova-o para usar o do T3 Code."
-  ],
-  "fa6555b0b7d0ae5c": [
-    "Execute o CLI do T3 Code como `t3` em qualquer terminal no WSL (",
-    ["distro"],
-    ")."
-  ],
   "985671631c3dd1db": [
     "Instalado no WSL (",
     ["distro"],
@@ -16375,14 +16350,13 @@
     ["path"],
     ". Abra um novo terminal do WSL para usá-lo."
   ],
-  "b5de56eab5cea1d8": [
-    "Instalado no WSL (",
+  "05fdf95e3bdee485": [
+    "Installed in WSL (",
     ["distro"],
-    ") em ",
+    ") at ",
     ["path"],
-    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `t3`."
+    ", which is not on your PATH yet. Add its folder to your PATH to run `slk`."
   ],
-  "003d296d65c98d09": "Execute o CLI do T3 Code como `t3` em qualquer terminal.",
   "497204e7b2dfae2d": ["Instalado em ", ["path"], ". Abra um novo terminal para usá-lo."],
   "08a21c563e58a6e1": [
     "Instalado em ",
@@ -16392,11 +16366,6 @@
     ". Abra um novo terminal para usá-lo."
   ],
   "0f4950bf5da43e32": ["Instalado em ", ["path"], ", que ainda não está no seu PATH."],
-  "06d1d1d6663b2bf2": [
-    "Instalado em ",
-    ["path"],
-    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `t3`."
-  ],
   "9fcba6ab75be131d": "Remover",
   "5a7141d30e272792": "Instalar",
   "73076e4b1abe7154": "Modelo do OpenRouter",
@@ -21406,7 +21375,6 @@
   "d503b7b5c884e329": "títulos gerados de threads prompt estilo personalizado nomenclatura renomear gerar novamente",
   "4a586e2689f2d497": "sobre verificar atualizações baixar instalar atualizar versão",
   "44d8a71d6a8af6ff": "canal de versões estável latest nightly pré-lançamento",
-  "57e546f4a6e5972e": "Comando t3",
   "53950e7deed2d40e": "cli terminal shell path instalar linha de comando",
   "91b2507cf21becbe": "App móvel",
   "9fd00997254ee3c0": "celular tablet iPhone iPad iOS Android App Store Google Play QR",
@@ -21558,7 +21526,6 @@
   "5d79960ab601b701": "Escolher atalho",
   "2fbd421139ce3c29": "Voltar",
   "c4828c33d09ed09c": "Avançar",
-  "18600b36873c0a35": "Início do T3 Code",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -24032,6 +23999,7 @@
     ["path"],
     " runs first in a new terminal. Remove it to use SLK Code's."
   ],
+  "7804e08d01b42603": ["Run SLK Code's CLI as `slk` from any terminal in WSL (", ["distro"], ")."],
   "ed1e09ab06bd5938": "Run SLK Code's CLI as `slk` from any terminal.",
   "d23dd91f2bd8ac93": [
     "Installed at ",
@@ -24046,6 +24014,5 @@
   "a56f18095f655307": "Saving provider machine…",
   "a65af6cb9a53cf6b": "icon graphite blue pearl appearance",
   "838bdae3cc1b9db8": "slk command",
-  "22ec5704aa265461": "SLK Code home",
-  "8d47b0931ba49de4": ["Environments: ", ["environments"]]
+  "22ec5704aa265461": "SLK Code home"
 }

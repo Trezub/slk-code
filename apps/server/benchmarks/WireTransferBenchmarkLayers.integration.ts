@@ -213,6 +213,7 @@ export function makeWireBenchmarkServicesLayer(input: WireBenchmarkServicesInput
       reportDesktopActivity: Effect.fn("WireBenchmark.reportDesktopActivity")(function* () {}),
       publishThread: Effect.fn("WireBenchmark.publishThread")(function* () {}),
       drain: Effect.void,
+      forgetLink: Effect.void,
       requestCatchUp: Effect.fn("WireBenchmark.requestCatchUp")(function* () {}),
       start: Effect.fn("WireBenchmark.start")(function* () {}),
     }),

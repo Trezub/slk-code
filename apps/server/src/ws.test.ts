@@ -435,6 +435,7 @@ const makeLayerConfigSources = () => {
       reportDesktopActivity: () => Effect.void,
       publishThread: () => Effect.void,
       drain: Effect.void,
+      forgetLink: Effect.void,
       requestCatchUp: () => Effect.void,
       start: () => Effect.void,
     }),

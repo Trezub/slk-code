@@ -6913,9 +6913,7 @@
   "809d74fd98dd8b0f": "기능 브랜치 체크아웃 후 계속",
   "cfb1a85746fe42a4": "별표 추가하는 중…",
   "567b7f461cf778d0": "별표를 주셔서 감사합니다!",
-  "db949852ac5b4c41": "T3 Code가 성장하는 데 큰 도움이 됩니다.",
   "3c5be802ccc64b05": "GitHub 열기",
-  "dd3a8796f47ecdb8": "T3 Code가 마음에 드시나요?",
   "99020a2649fd8ba8": "GitHub에서 별표로 알려 주세요!",
   "0bd1b8f50cb4b363": "GitHub에서 별표 주기",
   "a9c009ddc444e832": "닫기",
@@ -6923,7 +6921,6 @@
   "ae659281075cedc6": "연결된 컴퓨터 없음",
   "3ad17519c118edf8": "다시 켜거나 다른 컴퓨터를 연결하세요.",
   "1fa714c0c7855545": "에이전트는 내 컴퓨터에서 실행됩니다.",
-  "5ba39b13f1bfe4f5": "에이전트는 내 컴퓨터에서 실행됩니다. 먼저 그 컴퓨터에서 T3 Code를 시작하세요.",
   "0e2f68b7c6915c72": "환경 열기",
   "6b4bbecf3df324fa": "로그인 다시 시도",
   "83be7aade7ff6360": "로그인됨",
@@ -7987,9 +7984,6 @@
   "d8b012879dd4aea8": ["이미지 첨부 파일, ", ["name"], ", ", ["size"]],
   "c8cd74c7315ff2e9": ["사용할 수 없는 컨텍스트, ", ["label"]],
   "37f1cbba3275d771": "이 설치는 올바른 아키텍처를 사용하고 있습니다.",
-  "0a9ab095e055f9f1": "이 Mac은 Apple Silicon을 사용하지만 T3 Code는 아직 Rosetta에서 Intel 빌드로 실행 중입니다. 사용 가능한 업데이트를 다운로드하여 네이티브 Apple Silicon 빌드로 전환하세요.",
-  "f7fa423b8e364a86": "이 Mac은 Apple Silicon을 사용하지만 T3 Code는 아직 Rosetta에서 Intel 빌드로 실행 중입니다. 다운로드한 Apple Silicon 빌드를 설치하려면 다시 시작하세요.",
-  "8f474b265b1c1c18": "이 Mac은 Apple Silicon을 사용하지만 T3 Code는 아직 Rosetta에서 Intel 빌드로 실행 중입니다. 다음 앱 업데이트 때 네이티브 Apple Silicon 빌드로 교체됩니다.",
   "58403ab5a809153d": [
     "업데이트 ",
     ["version"],
@@ -8018,12 +8012,6 @@
   "da7dbb06eb0521bc": "최신 상태",
   "1d45e88138b4a837": "업데이트를 다운로드할 준비가 되었습니다",
   "f44a122983fb1952": "업데이트를 설치할 준비가 되었습니다",
-  "3ac5c5f3a546423a": [
-    "업데이트 ",
-    ["version"],
-    "을(를) 설치하고 T3 Code를 다시 시작할까요?\n\n실행 중인 작업은 모두 중단됩니다. 계속하기 전에 준비가 되었는지 확인하세요."
-  ],
-  "3675d866837f3ca0": "업데이트를 설치하고 T3 Code를 다시 시작할까요?\n\n실행 중인 작업은 모두 중단됩니다. 계속하기 전에 준비가 되었는지 확인하세요.",
   "592fa6b64e637926": "이 빌드에서는 자동 업데이트를 사용할 수 없습니다.",
   "21f3082feec7a4a3": "업데이트를 사용할 수 없음",
   "785d723afe13e35d": "업데이트 확인",
@@ -15407,19 +15395,6 @@
     },
     ")"
   ],
-  "e2965944edd98775": "t3를 설치할 수 없습니다",
-  "53d25c6a8148e181": "t3를 제거할 수 없습니다",
-  "c5e4d388ae5d901d": "t3를 PATH에 추가할 수 없습니다",
-  "c194e14b8355cfd1": [
-    "새 터미널에서는 ",
-    ["path"],
-    "의 다른 t3가 먼저 실행됩니다. T3 Code의 t3를 사용하려면 해당 항목을 제거하세요."
-  ],
-  "fa6555b0b7d0ae5c": [
-    "WSL (",
-    ["distro"],
-    ")의 어느 터미널에서나 T3 Code의 CLI를 `t3`로 실행합니다."
-  ],
   "985671631c3dd1db": [
     "WSL (",
     ["distro"],
@@ -15427,14 +15402,13 @@
     ["path"],
     "에 설치되었습니다. 사용하려면 새 WSL 터미널을 여세요."
   ],
-  "b5de56eab5cea1d8": [
-    "WSL (",
+  "05fdf95e3bdee485": [
+    "Installed in WSL (",
     ["distro"],
-    ")의 ",
+    ") at ",
     ["path"],
-    "에 설치되었지만 아직 PATH에 없습니다. `t3`를 실행하려면 해당 폴더를 PATH에 추가하세요."
+    ", which is not on your PATH yet. Add its folder to your PATH to run `slk`."
   ],
-  "003d296d65c98d09": "어느 터미널에서나 T3 Code의 CLI를 `t3`로 실행합니다.",
   "497204e7b2dfae2d": [["path"], "에 설치되었습니다. 사용하려면 새 터미널을 여세요."],
   "08a21c563e58a6e1": [
     ["path"],
@@ -15443,10 +15417,6 @@
     "에서 PATH에 추가되었습니다. 사용하려면 새 터미널을 여세요."
   ],
   "0f4950bf5da43e32": [["path"], "에 설치되었지만 아직 PATH에 없습니다."],
-  "06d1d1d6663b2bf2": [
-    ["path"],
-    "에 설치되었지만 아직 PATH에 없습니다. `t3`를 실행하려면 해당 폴더를 PATH에 추가하세요."
-  ],
   "9fcba6ab75be131d": "제거",
   "5a7141d30e272792": "설치",
   "73076e4b1abe7154": "OpenRouter 모델",
@@ -20330,7 +20300,6 @@
   "d503b7b5c884e329": "생성된 스레드 제목 프롬프트 사용자 지정 스타일 이름 지정 이름 바꾸기 다시 생성",
   "4a586e2689f2d497": "정보 업데이트 확인 다운로드 설치 업그레이드 릴리스",
   "44d8a71d6a8af6ff": "릴리스 채널 안정 latest nightly 사전 릴리스",
-  "57e546f4a6e5972e": "t3 명령",
   "53950e7deed2d40e": "CLI 터미널 셸 경로 설치 명령줄",
   "91b2507cf21becbe": "모바일 앱",
   "9fd00997254ee3c0": "휴대폰 태블릿 iPhone iPad iOS Android App Store Google Play QR",
@@ -20471,7 +20440,6 @@
   "5d79960ab601b701": "단축키 선택",
   "2fbd421139ce3c29": "뒤로",
   "c4828c33d09ed09c": "앞으로",
-  "18600b36873c0a35": "T3 Code 홈",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -22792,6 +22760,7 @@
     ["path"],
     " runs first in a new terminal. Remove it to use SLK Code's."
   ],
+  "7804e08d01b42603": ["Run SLK Code's CLI as `slk` from any terminal in WSL (", ["distro"], ")."],
   "ed1e09ab06bd5938": "Run SLK Code's CLI as `slk` from any terminal.",
   "d23dd91f2bd8ac93": [
     "Installed at ",
@@ -22806,6 +22775,5 @@
   "a56f18095f655307": "Saving provider machine…",
   "a65af6cb9a53cf6b": "icon graphite blue pearl appearance",
   "838bdae3cc1b9db8": "slk command",
-  "22ec5704aa265461": "SLK Code home",
-  "8d47b0931ba49de4": ["Environments: ", ["environments"]]
+  "22ec5704aa265461": "SLK Code home"
 }

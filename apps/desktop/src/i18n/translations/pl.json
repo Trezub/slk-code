@@ -28,65 +28,15 @@
   "c94fd55a1205c79a": ["Pobieranie wersji ", ["version"], " (", ["percent"], "%)."],
   "542df728e6d87def": "Sprawdź dostępne aktualizacje na stronie wydań.",
   "c53bda742e62e95f": "Otwórz stronę wydań",
-  "d9798df2bfdb7606": "Zarządzana zasada Twojej organizacji zablokowała uruchomienie T3 Code. Przekaż poniższe szczegóły administratorowi IT.",
   "1b72f23fba113a64": "Ta wersja T3 Code nie obsługuje historii migracji bazy danych. Użyj wersji, która ostatnio zapisała dane w tej bazie, lub zainstaluj zgodną aktualizację.",
-  "c92718b6fe31d19d": "Nie udało się uruchomić T3 Code",
   "2a1bb6d6e945a5e9": "Skopiuj szczegóły",
   "36376190a4b2e0fa": "Zakończ",
   "8ac85f6f6b935f15": "Serwer nie zwrócił żadnych komunikatów.",
   "4b99117c06a10209": ["Wersja ", ["version"], ". Dzienniki: ", ["logDir"]],
-  "c7854618856ecd2f": [
-    "Wersja ",
-    ["version"],
-    ". T3 Code spróbuje ponownie w tle. Dzienniki: ",
-    ["logDir"]
-  ],
   "4f12f349194f1c68": "Backend WSL nadal jest niedostępny",
   "1f0546c43b56fda7": "Przy tym uruchomieniu T3 Code użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
   "c3833e8fb4e7d79b": "Przechodzimy na backend Windows, aby T3 Code mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp.",
-  "f2fcf18e12c0e62e": "Inny serwer T3 Code, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `t3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `t3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `t3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `t3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym T3 usługi. Następnie otwórz T3 Code ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem.",
-  "f0c0472d40ded9c8": [
-    "Inny serwer T3 Code, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `t3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `t3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `t3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `t3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `",
-    ["flag"],
-    "`. Następnie otwórz T3 Code ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
-  ],
-  "da633553704329ef": [
-    "Usługa w tle T3 Code korzysta z tego katalogu domowego T3 (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", wersja ",
-    ["version"],
-    "). Zatrzymaj ją poleceniem `",
-    ["command"],
-    "`, a następnie otwórz T3 Code ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
-  ],
-  "8d2a42527fff502b": [
-    "Usługa w tle T3 Code korzysta z tego katalogu domowego T3 (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Zatrzymaj ją poleceniem `",
-    ["command"],
-    "`, a następnie otwórz T3 Code ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
-  ],
-  "57a607f86f2e172e": [
-    "Inny serwer T3 Code (na przykład `t3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    ", wersja ",
-    ["version"],
-    "). Jeśli aplikacja T3 Code na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz T3 Code ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
-  ],
-  "ced465c680b76749": [
-    "Inny serwer T3 Code (na przykład `t3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Jeśli aplikacja T3 Code na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz T3 Code ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
-  ],
   "8d0e24a49eef1cd1": "Sprawdź serwer deweloperski i spróbuj ponownie.",
   "84da4a267b180590": "Zbuduj aplikację webową do tego folderu. Okno przeładuje się, gdy pojawi się index.html.",
   "248cca9d2ff58753": "Własny frontend jest niedostępny",
@@ -233,18 +183,6 @@
   "c38ec1ad5100c82e": "Wymagana ręczna aktualizacja",
   "50423d47fe8e463f": "Ta kopia nie może instalować aktualizacji. Uruchom plik AppImage bezpośrednio lub zainstaluj pakiet .deb w Ubuntu lub Debianie.",
   "9836bb67559ddebc": "Otwórz stronę pobierania",
-  "c0ba501df847d881": [
-    "Downloading ",
-    ["version"],
-    ". SLK Code restarts when the download is done."
-  ],
-  "332ab0c841d24359": [
-    "Downloading ",
-    ["version"],
-    " (",
-    ["percent"],
-    "%). SLK Code restarts when the download is done."
-  ],
   "3ec08b1e96dbe296": "Your organization's managed policy stopped SLK Code from starting. Send the details below to your IT administrator.",
   "62f797399fb9cd1f": "SLK Code could not start",
   "986e6e7ed666ec52": [
@@ -254,21 +192,30 @@
     ["logDir"]
   ],
   "2ec4f67ff73a9121": "Another SLK Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or run `slk service uninstall` with `--base-dir` set to the service's SLK data directory. Then reopen SLK Code. You can also set a separate T3CODE_HOME and pair with the running server.",
-  "da5804d30e5abb00": [
+  "545f2c16bc02e180": [
+    "Another SLK Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `slk` is missing or outdated, and pass `",
+    ["flag"],
+    "` to each command. Then reopen SLK Code. You can also set a separate T3CODE_HOME and pair with the running server."
+  ],
+  "1079af6129600805": [
     "The SLK Code background service is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen SLK Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop it with `",
+    ["command"],
+    "` and reopen SLK Code. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "bc4e4882342a3105": [
+  "aa066b01ec38612e": [
     "The SLK Code background service is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen SLK Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop it with `",
+    ["command"],
+    "` and reopen SLK Code. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
   "1bef9404cca813ac": [
     "Another SLK Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",

@@ -6744,9 +6744,7 @@
   "809d74fd98dd8b0f": "检出功能分支并继续",
   "cfb1a85746fe42a4": "正在加星…",
   "567b7f461cf778d0": "感谢你的加星！",
-  "db949852ac5b4c41": "这对 T3 Code 的发展很有帮助。",
   "3c5be802ccc64b05": "打开 GitHub",
-  "dd3a8796f47ecdb8": "喜欢 T3 Code 吗？",
   "99020a2649fd8ba8": "在 GitHub 上给我们一颗星，让我们知道！",
   "0bd1b8f50cb4b363": "在 GitHub 上加星",
   "a9c009ddc444e832": "忽略",
@@ -6754,7 +6752,6 @@
   "ae659281075cedc6": "尚未连接电脑",
   "3ad17519c118edf8": "重新启用此电脑，或连接另一台电脑。",
   "1fa714c0c7855545": "智能体在你的电脑上运行。",
-  "5ba39b13f1bfe4f5": "智能体在你的电脑上运行。请先在电脑上启动 T3 Code。",
   "0e2f68b7c6915c72": "打开环境设置",
   "6b4bbecf3df324fa": "重试登录",
   "83be7aade7ff6360": "已登录",
@@ -7812,9 +7809,6 @@
   "d8b012879dd4aea8": ["图片附件，", ["name"], "，", ["size"]],
   "c8cd74c7315ff2e9": ["不可用的上下文：", ["label"]],
   "37f1cbba3275d771": "当前安装使用了正确的架构。",
-  "0a9ab095e055f9f1": "这台 Mac 使用 Apple Silicon，但 T3 Code 仍以 Rosetta 运行 Intel 版本。下载可用更新即可切换到原生的 Apple Silicon 版本。",
-  "f7fa423b8e364a86": "这台 Mac 使用 Apple Silicon，但 T3 Code 仍以 Rosetta 运行 Intel 版本。重启即可安装已下载的 Apple Silicon 版本。",
-  "8f474b265b1c1c18": "这台 Mac 使用 Apple Silicon，但 T3 Code 仍以 Rosetta 运行 Intel 版本。下次应用更新会将其替换为原生的 Apple Silicon 版本。",
   "58403ab5a809153d": ["更新 ", ["version"], " 未生效。点击重试。"],
   "5bfbd8914c1139f8": ["下载 ", ["version"], " 失败。点击重试。"],
   "2e6c772c4d4be938": "有可下载的更新",
@@ -7835,12 +7829,6 @@
   "da7dbb06eb0521bc": "已是最新版本",
   "1d45e88138b4a837": "更新已可下载",
   "f44a122983fb1952": "更新已可安装",
-  "3ac5c5f3a546423a": [
-    "安装更新 ",
-    ["version"],
-    " 并重启 T3 Code？\n\n正在运行的任务会被中断。请确认已准备好再继续。"
-  ],
-  "3675d866837f3ca0": "安装更新并重启 T3 Code？\n\n正在运行的任务会被中断。请确认已准备好再继续。",
   "592fa6b64e637926": "此版本不支持自动更新。",
   "21f3082feec7a4a3": "更新不可用",
   "785d723afe13e35d": "检查更新",
@@ -15134,15 +15122,6 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "无法安装 t3",
-  "53d25c6a8148e181": "无法移除 t3",
-  "c5e4d388ae5d901d": "无法将 t3 添加到 PATH",
-  "c194e14b8355cfd1": [
-    "在新终端中，位于 ",
-    ["path"],
-    " 的另一个 t3 会优先运行。请将其移除以使用 T3 Code 的版本。"
-  ],
-  "fa6555b0b7d0ae5c": ["在 WSL (", ["distro"], ") 的任意终端通过 `t3` 运行 T3 Code 的 CLI。"],
   "985671631c3dd1db": [
     "已安装在 WSL (",
     ["distro"],
@@ -15150,14 +15129,13 @@
     ["path"],
     "。打开新的 WSL 终端即可使用。"
   ],
-  "b5de56eab5cea1d8": [
-    "已安装在 WSL (",
+  "05fdf95e3bdee485": [
+    "Installed in WSL (",
     ["distro"],
-    ") 的 ",
+    ") at ",
     ["path"],
-    "，但它尚未在你的 PATH 中。请将其所在文件夹添加到 PATH 以运行 `t3`。"
+    ", which is not on your PATH yet. Add its folder to your PATH to run `slk`."
   ],
-  "003d296d65c98d09": "在任意终端通过 `t3` 运行 T3 Code 的 CLI。",
   "497204e7b2dfae2d": ["已安装在 ", ["path"], "。打开新终端即可使用。"],
   "08a21c563e58a6e1": [
     "已安装在 ",
@@ -15167,11 +15145,6 @@
     " 中添加到 PATH。打开新终端即可使用。"
   ],
   "0f4950bf5da43e32": ["已安装在 ", ["path"], "，但它尚未在你的 PATH 中。"],
-  "06d1d1d6663b2bf2": [
-    "已安装在 ",
-    ["path"],
-    "，但它尚未在你的 PATH 中。请将其所在文件夹添加到 PATH 以运行 `t3`。"
-  ],
   "9fcba6ab75be131d": "移除",
   "5a7141d30e272792": "安装",
   "73076e4b1abe7154": "OpenRouter 模型",
@@ -19984,7 +19957,6 @@
   "d503b7b5c884e329": "生成 会话标题 提示词 自定义 风格 命名 重命名 重新生成",
   "4a586e2689f2d497": "关于 检查更新 下载 安装 升级 发布",
   "44d8a71d6a8af6ff": "发布渠道 稳定版 latest nightly 预发布",
-  "57e546f4a6e5972e": "t3 命令",
   "53950e7deed2d40e": "cli 终端 shell 路径 安装 命令行",
   "91b2507cf21becbe": "移动应用",
   "9fd00997254ee3c0": "手机 平板 iPhone iPad iOS Android App Store Google Play 二维码 QR",
@@ -20115,7 +20087,6 @@
   "5d79960ab601b701": "选择快捷键",
   "2fbd421139ce3c29": "后退",
   "c4828c33d09ed09c": "前进",
-  "18600b36873c0a35": "T3 Code 首页",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -22405,6 +22376,7 @@
     ["path"],
     " runs first in a new terminal. Remove it to use SLK Code's."
   ],
+  "7804e08d01b42603": ["Run SLK Code's CLI as `slk` from any terminal in WSL (", ["distro"], ")."],
   "ed1e09ab06bd5938": "Run SLK Code's CLI as `slk` from any terminal.",
   "d23dd91f2bd8ac93": [
     "Installed at ",
@@ -22419,6 +22391,5 @@
   "a56f18095f655307": "Saving provider machine…",
   "a65af6cb9a53cf6b": "icon graphite blue pearl appearance",
   "838bdae3cc1b9db8": "slk command",
-  "22ec5704aa265461": "SLK Code home",
-  "8d47b0931ba49de4": ["Environments: ", ["environments"]]
+  "22ec5704aa265461": "SLK Code home"
 }

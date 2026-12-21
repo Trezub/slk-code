@@ -2,7 +2,7 @@
 
 <img src="./assets/slk/icon-192.png" width="80" height="80" alt="SLK Code icon" />
 
-SLK Code is an independent, unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code). It brings coding agents such as Codex and Claude Code together in a desktop, web, and mobile client. This fork adds a thread filter by environment and can run Codex on a linked environment over native peer connections.
+SLK Code is an independent, unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code). It brings coding agents such as Codex and Claude Code together in a desktop, web, and mobile client. This fork keeps the upstream environment filter and can run Codex on a linked environment over native peer connections.
 
 ## Windows nightly
 
