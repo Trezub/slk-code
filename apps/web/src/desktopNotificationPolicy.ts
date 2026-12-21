@@ -24,7 +24,7 @@ export function startDesktopNotificationPolicy(registry: AtomRegistry.AtomRegist
         ? 0
         : Math.max(0, Math.min(LEASE_MS, lastInteraction + IDLE_MS - now));
     const knownIds = registry.get(environmentSummaries.environmentIdsAtom);
-    const selectedIds = useUiStateStore.getState().sidebarEnvironmentIds;
+    const selectedIds = useUiStateStore.getState().sidebarExcludedEnvironmentIds;
     for (const [environmentId, environment] of registry.get(
       environmentPresentations.presentationsAtom,
     )) {
@@ -69,7 +69,7 @@ export function startDesktopNotificationPolicy(registry: AtomRegistry.AtomRegist
   window.addEventListener("pagehide", blur);
   document.addEventListener("visibilitychange", visibility);
   const unsubscribeFilter = useUiStateStore.subscribe((state, previous) => {
-    if (state.sidebarEnvironmentIds !== previous.sidebarEnvironmentIds) report();
+    if (state.sidebarExcludedEnvironmentIds !== previous.sidebarExcludedEnvironmentIds) report();
   });
   const unsubscribeEnvironments = registry.subscribe(
     environmentPresentations.presentationsAtom,

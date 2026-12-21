@@ -5,6 +5,7 @@ import {
   type PendingSubagentRequest,
   presentThreadShell,
 } from "@t3tools/client-runtime/state/models";
+import { resolveThreadAlertKinds } from "@t3tools/client-runtime/state/thread-alert-kinds";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import type { AnyRouter } from "@tanstack/react-router";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
@@ -93,7 +94,7 @@ export function startThreadNotifications(
   const environmentSelected = (environmentId: EnvironmentId) =>
     notificationEnvironmentSelected(
       environmentId,
-      useUiStateStore.getState().sidebarEnvironmentIds,
+      useUiStateStore.getState().sidebarExcludedEnvironmentIds,
       registry.get(environmentSummaries.environmentIdsAtom),
     );
   let notificationSequence = 0;
@@ -202,7 +203,14 @@ export function startThreadNotifications(
         .has(threadKey({ environmentId, threadId: thread.id }))
     )
       return;
-    const { notificationMode: mode, inAppNotificationsEnabled } = getClientSettings();
+    const { notificationMode, inAppNotificationsEnabled, notificationsOnlyWhenNeeded } =
+      getClientSettings();
+    // Only when needed quiets sounds and system notifications for finished turns; toasts are their own setting.
+    const mode =
+      kind === "completion" &&
+      !resolveThreadAlertKinds(notificationsOnlyWhenNeeded).notifyOnCompletion
+        ? "off"
+        : notificationMode;
     const active = activeThread();
     const title =
       kind === "completion"
@@ -420,14 +428,20 @@ export function startThreadNotifications(
     const unsubscribeShell = registry.subscribe(
       environmentShell.stateValueAtom(environmentId),
       (shell) => {
-        threads =
+        const nextThreads =
           shell.status === "live" && Option.isSome(shell.snapshot)
             ? shell.snapshot.value.threads
             : null;
-        if (threads !== null) {
+        if (nextThreads !== null) {
+          // Cursor and project events keep the thread snapshot. Requests and delegated
+          // visibility are subscribed separately, so changes there still get observed.
+          if (threads === nextThreads) return;
+          threads = nextThreads;
           observeThreads(environmentId, entry, threads);
           return;
         }
+        // Clear the comparison on disconnect so a reconnect observes even the same rows.
+        threads = null;
         entry.reconnecting = true;
         entry.gate.pause();
       },
@@ -563,7 +577,8 @@ export function startThreadNotifications(
   ];
   const unsubscribeRoute = router.subscribe("onResolved", closeOpenedThreadToasts);
   const unsubscribeFilter = useUiStateStore.subscribe((state, previous) => {
-    if (state.sidebarEnvironmentIds !== previous.sidebarEnvironmentIds) closeHiddenPending();
+    if (state.sidebarExcludedEnvironmentIds !== previous.sidebarExcludedEnvironmentIds)
+      closeHiddenPending();
   });
   onSettings();
 

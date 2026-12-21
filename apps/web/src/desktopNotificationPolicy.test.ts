@@ -46,12 +46,12 @@ beforeEach(() => {
     }),
   );
   reports.mockReset().mockResolvedValue(AsyncResult.success(undefined));
-  useUiStateStore.getState().setSidebarEnvironmentIds([one]);
+  useUiStateStore.setState({ sidebarExcludedEnvironmentIds: [two] });
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  useUiStateStore.getState().setSidebarEnvironmentIds([]);
+  useUiStateStore.setState({ sidebarExcludedEnvironmentIds: [] });
 });
 
 it("synchronizes the filter, expires activity at two minutes and resumes immediately on interaction", async () => {
@@ -70,7 +70,7 @@ it("synchronizes the filter, expires activity at two minutes and resumes immedia
     expect(reports.mock.lastCall?.[2].input.activeForMs).toBe(45_000);
     window.dispatchEvent(new Event("blur"));
     expect(reports.mock.lastCall?.[2].input.activeForMs).toBe(0);
-    useUiStateStore.getState().setSidebarEnvironmentIds([two]);
+    useUiStateStore.setState({ sidebarExcludedEnvironmentIds: [one] });
     expect(reports.mock.calls.at(-2)?.[2].input.selected).toBe(false);
     expect(reports.mock.lastCall?.[2].input.selected).toBe(true);
     registry.set(permission, false);

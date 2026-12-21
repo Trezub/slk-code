@@ -499,6 +499,8 @@ it("seeks to a picked word in the audio when its time is known, else reads from 
   for (const [cjk, tapped, sentence] of [
     ["测试通过了。现在可以合并。", "合并", "现在可以合并。"],
     ["「成功！」次に進みます。", "進み", "次に進みます。"],
+    ["「『成功！』」次に進みます。", "進み", "次に進みます。"],
+    ['"成功！""次に進みます。"', "進み", '"次に進みます。"'],
   ] as const) {
     void controller.start(cjk, cjk, settings);
     await vi.waitFor(() => expect(controller.getSnapshot().status).toBe("playing"));
@@ -681,4 +683,33 @@ it("toggles a reply's reading: read, cancel while speech is made, stop, and resu
   expect(controller.getSnapshot().status).toBe("playing");
   await controller.toggle("1", "reply", settings);
   expect(controller.getSnapshot().status).toBe("idle");
+});
+
+it("keeps reading for the reply's host when a reading jumps to another place", async () => {
+  const spoken: string[] = [];
+  const controller = createReadAloudController(async (text) => {
+    spoken.push(text);
+    return {
+      play: async () => {},
+      pause: () => {},
+      stop: () => {},
+      finished: new Promise(() => {}),
+    };
+  });
+  const playing = () =>
+    new Promise<void>((resolve) => {
+      const unsubscribe = controller.subscribe(() => {
+        if (controller.getSnapshot().status !== "playing") return;
+        unsubscribe();
+        resolve();
+      });
+    });
+  const settings = { ...DEFAULT_READ_ALOUD_SETTINGS, provider: "system" as const };
+  const markdown = "Intro.\n\nOpen C:\\work\\a.ts:3 now.";
+  void controller.toggle("1", markdown, settings, { windowsDrivePaths: false });
+  await playing();
+  void controller.jump("1", markdown.indexOf("Open"));
+  await playing();
+  expect(spoken).toEqual(["Intro.\nOpen C:\\work\\a.ts:3 now.", "Open C:\\work\\a.ts:3 now."]);
+  controller.stop();
 });
